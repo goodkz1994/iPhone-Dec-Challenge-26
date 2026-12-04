@@ -1,0 +1,402 @@
+const fN = d3.format(',');
+const fP = (v) => (v == null ? '–' : d3.format('.1f')(v) + '%');
+const fC = (v) => (v == null ? '–' : (v > 0 ? '+' : '') + d3.format('.1f')(v) + '%');
+window.TK.state = { area: '', type: '', sale: '', q: '' };
+
+const setTabs = () => {
+  const p = dash.params().day;
+  const am = dash.data('area_model');
+  const latest = am.status === 'ok' ? am.data.reduce((m, r) => (r.date > m ? r.date : m), '') : '';
+  const day = !p || (latest && p > latest) ? latest : p;
+  document.querySelectorAll('.tk-tab').forEach((b) => {
+    b.disabled = !!latest && b.dataset.day > latest;
+    b.className = 'tk-tab' + (b.dataset.day >= '2026-12-05' && b.dataset.day <= '2026-12-07' ? ' is-challenge' : b.dataset.day >= '2026-12-08' ? ' is-wd' : '') + (b.dataset.day === day ? ' is-on' : '');
+    b.setAttribute('aria-pressed', b.dataset.day === day ? 'true' : 'false');
+  });
+};
+document.querySelectorAll('.tk-tab').forEach((b) => b.addEventListener('click', () => { dash.setParams({ day: b.dataset.day }); }));
+dash.onData(setTabs);
+
+const redrawShops = () => dash.draw('shop-rows');
+document.querySelectorAll('#shop-type').forEach((el) => el.addEventListener('change', () => { TK.state.type = el.value; redrawShops(); }));
+document.querySelectorAll('#shop-sale').forEach((el) => el.addEventListener('change', () => { TK.state.sale = el.value; redrawShops(); }));
+document.querySelectorAll('#shop-q').forEach((el) => el.addEventListener('input', () => { TK.state.q = el.value; redrawShops(); }));
+
+const rowOf = (el) => {
+  const d = dash.data(el.dataset.source);
+  if (d.status !== 'ok' || !Array.isArray(d.data)) return { d, row: null };
+  return { d, row: d.data[+(el.dataset.row || 0)] };
+};
+
+dash.draw('num', (el) => {
+  const { d, row } = rowOf(el);
+  if (d.status === 'loading') { el.textContent = '—'; return; }
+  el.classList.remove('tk-good', 'tk-mid-c', 'tk-bad', 'tk-pill', 'g', 'a', 'r');
+  const v = row ? row[el.dataset.field] : null;
+  const f = el.dataset.fmt;
+  if (v == null || v === '') { el.textContent = '—'; return; }
+  if (f === 'text') el.textContent = String(v);
+  else if (f === 'pct') el.textContent = fP(v);
+  else if (f === 'pct-c') { el.textContent = fP(v); el.classList.add(v >= 80 ? 'tk-good' : v >= 60 ? 'tk-mid-c' : 'tk-bad'); }
+  else if (f === 'pill') { el.textContent = fP(v); el.classList.add('tk-pill', TK.tone(v)); }
+  else if (f === 'chg') { el.textContent = fC(v); el.classList.add(v >= 0 ? 'tk-good' : 'tk-bad'); }
+  else if (f === 'signed') { el.textContent = (v > 0 ? '+' : '') + fN(v); el.classList.add(v >= 0 ? 'tk-good' : 'tk-bad'); }
+  else el.textContent = fN(v);
+});
+
+dash.draw('ring', (el) => {
+  const { d, row } = rowOf(el);
+  el.replaceChildren();
+  const pct = row ? Math.max(0, row.ach_3d || 0) : 0;
+  const R = 52, C = 2 * Math.PI * R;
+  const svg = d3.select(el).append('svg').attr('viewBox', '0 0 130 130').attr('width', '100%').attr('height', '100%')
+    .attr('role', 'img').attr('aria-label', 'ความคืบหน้าเป้า Challenge 5–11 Dec ' + fP(pct));
+  const g = svg.append('defs').append('linearGradient').attr('id', 'tkring').attr('x1', 0).attr('y1', 0).attr('x2', 1).attr('y2', 1);
+  g.append('stop').attr('offset', 0).attr('stop-color', '#ffffff');
+  g.append('stop').attr('offset', 1).attr('stop-color', '#ffd0d6');
+  svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R + 9).attr('fill', '#b0001e').attr('stroke', '#fff').attr('stroke-width', 2);
+  svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.25)').attr('stroke-width', 12);
+  svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R).attr('fill', 'none').attr('stroke', 'url(#tkring)').attr('stroke-width', 12)
+    .attr('stroke-linecap', 'round').attr('transform', 'rotate(-90 65 65)')
+    .attr('stroke-dasharray', C).attr('stroke-dashoffset', C * (1 - Math.min(1, pct / 100)));
+  if (!row) { svg.append('text').attr('x', 65).attr('y', 70).attr('text-anchor', 'middle').text(d.status === 'error' ? '!' : '—'); return; }
+  svg.append('text').attr('x', 65).attr('y', 62).attr('text-anchor', 'middle').attr('font-size', 24).attr('font-weight', 700).text(fP(row.ach_3d));
+  svg.append('text').attr('x', 65).attr('y', 82).attr('text-anchor', 'middle').attr('font-size', 11).attr('opacity', .9)
+    .text(fN(row.actual) + ' / ' + fN(row.target_3d));
+  svg.append('text').attr('x', 65).attr('y', 97).attr('text-anchor', 'middle').attr('font-size', 9).attr('opacity', .75).text('5–11 Dec');
+});
+
+dash.draw('model-cards', (el) => {
+  const src = el.dataset.source;
+  const d = dash.data(src);
+  el.replaceChildren();
+  if (d.status !== 'ok') { if (d.status === 'error') { const p = document.createElement('p'); p.className = 'tk-err'; p.textContent = 'โหลดข้อมูลรุ่นไม่สำเร็จ'; el.append(p); } return; }
+  d.data.forEach((r) => {
+    const card = document.createElement('div'); card.className = 'tk-mcard';
+    const lab = document.createElement('p'); lab.className = 'tk-label'; lab.textContent = r.model;
+    const big = document.createElement('div'); big.className = 'tk-mid'; big.textContent = fN(r.actual);
+    const bar = document.createElement('div'); bar.className = 'tk-bar';
+    const fill = document.createElement('span'); fill.style.width = Math.min(100, r.share) + '%'; fill.style.background = r.series === 'iPhone 18' ? dash.colors[0] : dash.colors[1];
+    bar.append(fill);
+    const sm = document.createElement('p'); sm.className = 'tk-small';
+    sm.textContent = fP(r.share) + ' ของยอด · Stock ' + fN(r.stock);
+    card.append(lab, big, bar, sm);
+    if (src === 'model_day') {
+      const dl = document.createElement('p'); dl.className = 'tk-small tk-days';
+      dl.textContent = 'WE ' + fN(r.we) + ' · WD ' + fN(r.wd);
+      card.append(dl);
+    }
+    el.append(card);
+  });
+});
+
+const tbList = (el, which) => {
+  const d = dash.data('area_day');
+  el.replaceChildren();
+  if (d.status !== 'ok') return;
+  const ranked = d.data.filter((r) => r.area !== 'TOTAL');
+  const pick = which === 'top' ? ranked.slice(0, 3) : ranked.slice(-3).reverse();
+  pick.forEach((r) => {
+    const li = document.createElement('li');
+    const rk = document.createElement('span'); rk.className = 'tk-rank tk-pill ' + TK.tone(r.ach_3d); rk.textContent = String(r.rank);
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = r.area;
+    const p = document.createElement('span'); p.className = 'tk-pill ' + TK.tone(r.ach_3d); p.textContent = fP(r.ach_3d);
+    const v = document.createElement('span'); v.className = 'v'; v.textContent = fN(r.actual_3d) + ' / ' + fN(r.target_3d);
+    li.append(rk, n, p, v); el.append(li);
+  });
+};
+dash.draw('top3', (el) => tbList(el, 'top'));
+dash.draw('bottom3', (el) => tbList(el, 'bottom'));
+
+const tableErr = (tb, d, span) => {
+  if (d.status === 'ok') return false;
+  tb.replaceChildren();
+  if (d.status === 'error') { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = span; td.className = 'l tk-err'; td.textContent = 'โหลดข้อมูลไม่สำเร็จ'; tr.append(td); tb.append(tr); }
+  return true;
+};
+const cell = (tr, text, cls, style) => { const td = document.createElement('td'); if (cls) td.className = cls; if (style) Object.assign(td.style, style); td.textContent = text; tr.append(td); return td; };
+const pillCell = (tr, v, toneV) => { const td = document.createElement('td'); const s = document.createElement('span'); s.className = 'tk-pill ' + TK.tone(toneV); s.textContent = fP(v); td.append(s); tr.append(td); };
+
+dash.draw('area-rows', (tb) => {
+  const d = dash.data('area_day');
+  if (tableErr(tb, d, 15)) return;
+  tb.replaceChildren();
+  const nA = d.data.length - 1;
+  d.data.forEach((r) => {
+    const tr = document.createElement('tr');
+    const isTop = r.rank != null && r.rank <= 3, isBot = r.rank != null && r.rank > nA - 3;
+    tr.className = r.area === 'TOTAL' ? 'tot' : isTop ? 'is-top' : isBot ? 'is-bottom' : '';
+    const medal = { 1: '🥇', 2: '🥈', 3: '🥉' }[r.rank] || (isBot ? '🔻' : '');
+    const rc = cell(tr, '', 'rank');
+    if (r.rank != null) {
+      const b = document.createElement('span'); b.className = 'tk-rk' + (isTop ? ' top' : isBot ? ' bot' : ''); b.textContent = String(r.rank);
+      rc.append(medal ? medal + ' ' : '', b);
+    }
+    cell(tr, r.region_group || '', 'l dim');
+    cell(tr, r.area, 'l');
+    cell(tr, fN(r.shops));
+    cell(tr, fN(r.no_sale) + (r.shops ? ' (' + Math.round(r.no_sale / r.shops * 100) + '%)' : ''), r.no_sale ? 'tk-bad' : '');
+    cell(tr, fN(r.target_day));
+    cell(tr, fN(r.actual));
+    pillCell(tr, r.ach_day, r.ach_day);
+    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), r.gap >= 0 ? 'tk-good' : 'tk-bad');
+    cell(tr, fN(r.target_3d));
+    cell(tr, fN(r.actual_3d));
+    pillCell(tr, r.ach_3d, r.ach_3d);
+    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), r.gap_3d >= 0 ? 'tk-good' : 'tk-bad');
+    cell(tr, fN(r.stock18));
+    cell(tr, fN(r.stockN));
+    tb.append(tr);
+  });
+});
+
+dash.draw('incentive-rows', (tb) => {
+  const d = dash.data('incentive');
+  if (tableErr(tb, d, 8)) return;
+  tb.replaceChildren();
+  d.data.forEach((r) => {
+    const tr = document.createElement('tr');
+    const tot = r.day === 'TOTAL';
+    tr.className = (tot ? 'tot' : '') + (r.pay > 0 && !tot ? ' is-pay' : '');
+    cell(tr, r.day_label, 'l' + (tot ? '' : ' day'));
+    cell(tr, r.period, 'l dim');
+    cell(tr, fN(r.target));
+    cell(tr, r.actual == null ? '–' : fN(r.actual), r.actual == null ? 'dim' : '');
+    cell(tr, r.diff == null ? '–' : r.diff < 0 ? '(' + fN(-r.diff) + ')' : fN(r.diff), r.diff == null ? 'dim' : r.diff >= 0 ? 'tk-good' : 'tk-bad');
+    cell(tr, fN(r.incentive_unit));
+    cell(tr, r.pay > 0 ? fN(r.pay) : (tot ? '0' : '–'), r.pay > 0 ? 'pay' : 'dim');
+    cell(tr, r.status, 'l' + (r.status === 'ขายไม่ถึง target' ? ' tk-bad' : r.status === 'จ่าย' ? ' tk-good' : ' dim'));
+    tb.append(tr);
+  });
+});
+
+dash.draw('region-rows', (tb) => {
+  const d = dash.data('region_day');
+  if (tableErr(tb, d, 14)) return;
+  tb.replaceChildren();
+  d.data.forEach((r) => {
+    const tr = document.createElement('tr'); if (r.region === 'TOTAL') tr.className = 'tot';
+    cell(tr, r.region, 'l');
+    cell(tr, fN(r.areas)); cell(tr, fN(r.shops));
+    cell(tr, fN(r.no_sale) + (r.shops ? ' (' + Math.round(r.no_sale / r.shops * 100) + '%)' : ''), r.no_sale ? 'tk-bad' : '');
+    cell(tr, fN(r.target_day)); cell(tr, fN(r.actual));
+    pillCell(tr, r.ach_day, r.ach_day);
+    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), r.gap >= 0 ? 'tk-good' : 'tk-bad');
+    cell(tr, fN(r.target_3d)); cell(tr, fN(r.actual_3d));
+    pillCell(tr, r.ach_3d, r.ach_3d);
+    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), r.gap_3d >= 0 ? 'tk-good' : 'tk-bad');
+    cell(tr, fN(r.stock18)); cell(tr, fN(r.stockN));
+    tb.append(tr);
+  });
+});
+
+dash.draw('hourly-rows', (tb) => {
+  const d = dash.data('hourly_day');
+  if (tableErr(tb, d, 13)) return;
+  tb.replaceChildren();
+  let mx = 1;
+  d.data.filter((r) => r.area !== 'TOTAL').forEach((r) => { for (let b = 10; b <= 20; b++) mx = Math.max(mx, r['b' + b]); });
+  d.data.forEach((r) => {
+    const tr = document.createElement('tr'); const tot = r.area === 'TOTAL'; if (tot) tr.className = 'tot';
+    cell(tr, r.area, 'l'); cell(tr, fN(r.total));
+    for (let b = 10; b <= 20; b++) {
+      const v = r['b' + b];
+      const pct = tot ? 0 : Math.round(v / mx * 60);
+      cell(tr, String(v), v ? '' : 'dim', pct ? { background: 'color-mix(in srgb, ' + dash.colors[0] + ' ' + pct + '%, transparent)' } : null);
+    }
+    tb.append(tr);
+  });
+});
+
+// ---- Export / capture ----
+const shopFiltered = () => {
+  const d = dash.data('shop_day');
+  if (d.status !== 'ok') return null;
+  const st = TK.state, q = st.q.trim().toLowerCase();
+  return d.data.filter((r) => (!st.area || r.area === st.area) && (!st.type || r.type_shop === st.type) && (!st.sale || r.actual === 0) && (!q || r.shop.toLowerCase().includes(q)));
+};
+const SHOP_COLS = [
+  ['shop', 'Shop'], ['area', 'Area'], ['type_shop', 'Type'], ['target_day', 'Target/วัน'], ['actual', 'Actual/วัน'], ['ach', '%ACH Day'], ['gap', 'GAP Day'],
+  ['target_3d', 'Target 5–11'], ['actual_3d', 'Actual 5–11'], ['ach_3d', '%ACH 5–11'], ['gap_3d', 'GAP 5–11']
+];
+const showMsg = (prefix, ok) => {
+  document.querySelectorAll('#' + prefix + '-msg-ok').forEach((e) => { e.hidden = !ok; });
+  document.querySelectorAll('#' + prefix + '-msg-bad').forEach((e) => { e.hidden = ok !== false; });
+};
+const saveFile = async (prefix, filename, data) => {
+  try {
+    const dl = await claude.use('downloads');
+    if (!dl) { showMsg(prefix, false); return; }
+    await dl.save({ filename, data });
+    showMsg(prefix, true);
+  } catch (e) { showMsg(prefix, false); }
+};
+const dayTag = () => { const k = dash.data('kpi'); return k.status === 'ok' && k.data[0] ? k.data[0].day : 'day'; };
+const cellText = (r, f) => (r[f] == null ? '' : (f === 'ach' || f === 'ach_3d') ? d3.format('.1f')(r[f]) + '%' : String(r[f]));
+const tone = (v) => (v == null ? '#999' : v >= 80 ? '#1f7a4d' : v >= 60 ? '#a06b00' : '#c8102e');
+const canvasHead = (g, width, title, sub, PAD) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, width, 10000);
+  const grad = g.createLinearGradient(0, 0, width, 0); grad.addColorStop(0, '#9a0019'); grad.addColorStop(.5, '#e4002b'); grad.addColorStop(1, '#ff4d5e');
+  g.fillStyle = grad; g.fillRect(0, 0, width, 70);
+  g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 24px Sarabun, sans-serif'; g.fillText(title, PAD, 34);
+  g.font = '400 15px Sarabun, sans-serif'; g.fillText(sub, PAD, 58);
+};
+
+document.querySelectorAll('#shop-export').forEach((btn) => btn.addEventListener('click', () => {
+  const rows = shopFiltered(); if (!rows) return;
+  const esc = (v) => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = [SHOP_COLS.map((c) => esc(c[1])).join(',')].concat(rows.map((r) => SHOP_COLS.map((c) => esc(cellText(r, c[0]))).join(',')));
+  saveFile('shop', 'By_Shop_' + dayTag() + '.csv', '﻿' + lines.join('\n'));
+}));
+
+document.querySelectorAll('#shop-capture').forEach((btn) => btn.addEventListener('click', async () => {
+  const rows = shopFiltered(); if (!rows) return;
+  try { await document.fonts.load('600 16px Sarabun'); } catch (e) { /* system font */ }
+  const W = [300, 190, 120, 90, 90, 90, 80, 100, 100, 100, 90], RH = 30, HEAD = 96, PAD = 20, TW = d3.sum(W);
+  const width = TW + PAD * 2, height = HEAD + RH * (rows.length + 1) + PAD * 2;
+  const s = 2, cv = document.createElement('canvas'); cv.width = width * s; cv.height = height * s;
+  const g = cv.getContext('2d'); g.scale(s, s);
+  const st = TK.state;
+  canvasHead(g, width, 'iPhone Dec Challenge — By Shop', 'วันที่ ' + dayTag() + ' · ' + (st.area || 'ทุก Area') + ' · ' + (st.type || 'ทุก Type') + ' · ' + rows.length + ' ร้าน', PAD);
+  let y = HEAD + PAD - 10;
+  const drawRow = (vals, colors, bg, bold) => {
+    let x = PAD;
+    if (bg) { g.fillStyle = bg; g.fillRect(PAD, y - 20, TW, RH); }
+    vals.forEach((v, i) => {
+      g.fillStyle = colors[i]; g.font = (bold ? '700 ' : '400 ') + '14px Sarabun, sans-serif';
+      const left = i < 3; g.textAlign = left ? 'left' : 'right';
+      let t = String(v);
+      while (left && g.measureText(t).width > W[i] - 10 && t.length > 3) t = t.slice(0, -2) + '…';
+      g.fillText(t, left ? x + 6 : x + W[i] - 8, y);
+      x += W[i];
+    });
+    g.strokeStyle = '#eee'; g.beginPath(); g.moveTo(PAD, y + 10); g.lineTo(PAD + TW, y + 10); g.stroke();
+    y += RH;
+  };
+  drawRow(SHOP_COLS.map((c) => c[1]), SHOP_COLS.map(() => '#9a0019'), '#ffe3e6', true);
+  rows.forEach((r, i) => {
+    const vals = SHOP_COLS.map(([f]) => (/^(target|actual|gap)/.test(f) && r[f] != null ? fN(r[f]) : cellText(r, f) || '–'));
+    const colors = SHOP_COLS.map(([f]) => (f === 'ach' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? (r[f] >= 0 ? '#1f7a4d' : '#c8102e') : '#333'));
+    drawRow(vals, colors, i % 2 ? '#fafafa' : null, false);
+  });
+  cv.toBlob((blob) => { if (blob) saveFile('shop', 'By_Shop_' + dayTag() + '.png', blob); else showMsg('shop', false); }, 'image/png');
+}));
+
+document.querySelectorAll('#area-capture').forEach((btn) => btn.addEventListener('click', async () => {
+  const d = dash.data('area_day');
+  if (d.status !== 'ok') return;
+  try { await document.fonts.load('600 16px Sarabun'); } catch (e) { /* system font */ }
+  const COLS = [['rank', 'Rank', 70], ['region_group', 'Region', 70], ['area', 'Area', 210], ['shops', 'Shops', 60], ['no_sale', 'No Sale', 70],
+    ['target_day', 'Target/วัน', 85], ['actual', 'Actual/วัน', 85], ['ach_day', '%ACH Day', 85], ['gap', 'GAP Day', 75],
+    ['target_3d', 'Target 5–11', 95], ['actual_3d', 'Actual 5–11', 95], ['ach_3d', '%ACH 5–11', 95], ['gap_3d', 'GAP 5–11', 85],
+    ['stock18', 'Stock 18', 80], ['stockN', 'Stock N-', 80]];
+  const rows = d.data, nA = rows.length - 1;
+  const RH = 32, HEAD = 96, PAD = 20, TW = d3.sum(COLS, (c) => c[2]);
+  const width = TW + PAD * 2, height = HEAD + RH * (rows.length + 1) + PAD * 2;
+  const s = 2, cv = document.createElement('canvas'); cv.width = width * s; cv.height = height * s;
+  const g = cv.getContext('2d'); g.scale(s, s);
+  canvasHead(g, width, 'iPhone Dec Challenge — By Area', 'วันที่ ' + dayTag() + ' · Rank ตาม %ACH 5–11 · 🥇🥈🥉 TOP 3 · 🔻 BOTTOM 3', PAD);
+  let y = HEAD + PAD - 10;
+  const drawRow = (vals, colors, bg, bold, bar) => {
+    if (bg) { g.fillStyle = bg; g.fillRect(PAD, y - 21, TW, RH); }
+    if (bar) { g.fillStyle = bar; g.fillRect(PAD, y - 21, 4, RH); }
+    let x = PAD;
+    vals.forEach((v, i) => {
+      const left = i <= 2; g.textAlign = left ? 'left' : 'right';
+      g.fillStyle = colors[i]; g.font = (bold ? '700 ' : '400 ') + '15px Sarabun, sans-serif';
+      g.fillText(String(v), left ? x + 8 : x + COLS[i][2] - 8, y);
+      x += COLS[i][2];
+    });
+    g.strokeStyle = '#eee'; g.beginPath(); g.moveTo(PAD, y + 11); g.lineTo(PAD + TW, y + 11); g.stroke();
+    y += RH;
+  };
+  drawRow(COLS.map((c) => c[1]), COLS.map(() => '#9a0019'), '#ffe3e6', true);
+  rows.forEach((r) => {
+    const tot = r.area === 'TOTAL';
+    const isTop = !tot && r.rank <= 3, isBot = !tot && r.rank > nA - 3;
+    const medal = { 1: '🥇 ', 2: '🥈 ', 3: '🥉 ' }[r.rank] || (isBot ? '🔻 ' : '');
+    const vals = COLS.map(([f]) => {
+      if (f === 'rank') return tot ? '' : medal + r.rank;
+      if (f === 'ach_day' || f === 'ach_3d') return r[f] == null ? '–' : d3.format('.1f')(r[f]) + '%';
+      if (f === 'gap' || f === 'gap_3d') return (r[f] > 0 ? '+' : '') + fN(r[f]);
+      if (f === 'region_group' || f === 'area') return r[f] || '';
+      return fN(r[f]);
+    });
+    const colors = COLS.map(([f]) => (f === 'ach_day' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? (r[f] >= 0 ? '#1f7a4d' : '#c8102e') : f === 'no_sale' && r.no_sale ? '#c8102e' : f === 'region_group' ? '#888' : '#222'));
+    drawRow(vals, colors, tot ? '#f3f3f3' : isTop ? '#e6f4ec' : isBot ? '#fde8ea' : null, tot, isTop ? '#2e9e6b' : isBot ? '#e4002b' : null);
+  });
+  cv.toBlob((blob) => { if (blob) saveFile('area', 'By_Area_' + dayTag() + '.png', blob); else showMsg('area', false); }, 'image/png');
+}));
+
+dash.draw('trend-chart', (el) => {
+  const d = dash.data('trend_daily');
+  el.replaceChildren();
+  if (d.status !== 'ok') { if (d.status === 'error') { const p = document.createElement('p'); p.className = 'tk-err'; p.textContent = 'โหลดกราฟไม่สำเร็จ'; el.append(p); } return; }
+  const rows = d.data;
+  const W = el.clientWidth || 800, H = 320, m = { t: 24, r: 12, b: 46, l: 44 };
+  const x = d3.scaleBand().domain(rows.map((r) => r.date)).range([m.l, W - m.r]).padding(0.22);
+  const ymax = d3.max(rows, (r) => Math.max(r.total || 0, r.target || 0)) || 1;
+  const y = d3.scaleLinear().domain([0, ymax * 1.15]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'กราฟยอดขาย iPhone รายวัน 23 Nov ถึง 11 Dec เทียบเป้าต่อวัน');
+  const ch = rows.filter((r) => r.challenge);
+  if (ch.length) svg.append('rect').attr('x', x(ch[0].date) - x.step() * 0.11).attr('y', m.t - 14).attr('width', x(ch[ch.length - 1].date) + x.bandwidth() - x(ch[0].date) + x.step() * 0.22).attr('height', H - m.b - m.t + 14).attr('fill', 'rgba(228, 0, 43, .07)').attr('rx', 8);
+  if (ch.length) svg.append('text').attr('x', x(ch[0].date) + 4).attr('y', m.t - 2).attr('class', 'vlab').style('fill', '#c8102e').text('Challenge 5–11 Dec');
+  svg.append('g').attr('class', 'grid').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat('')).call((g) => g.select('.domain').remove());
+  svg.append('g').attr('class', 'axis').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(5).tickFormat(d3.format(','))).call((g) => g.select('.domain').remove());
+  const step = Math.max(1, Math.ceil(rows.length / Math.max(1, Math.floor((W - m.l) / 46))));
+  svg.append('g').attr('class', 'axis').attr('transform', 'translate(0,' + (H - m.b) + ')')
+    .call(d3.axisBottom(x).tickValues(rows.filter((r, i) => i % step === 0).map((r) => r.date)).tickFormat((v) => rows.find((q) => q.date === v).label));
+  const tip = document.createElement('div'); tip.className = 'tk-tip2'; tip.hidden = true; el.append(tip);
+  const show = (ev, r) => {
+    tip.replaceChildren();
+    const s = document.createElement('strong'); s.textContent = r.dow + ' ' + r.label + (r.challenge ? ' · Challenge' : ''); tip.append(s);
+    const line = (t) => { const dv = document.createElement('div'); dv.textContent = t; tip.append(dv); };
+    if (r.has_data) { line('ยอดรวม ' + fN(r.total) + ' เครื่อง'); line('iPhone 18 ' + fN(r.iph18) + ' · N- ' + fN(r.iphN)); } else line('ยังไม่มีข้อมูล');
+    if (r.target) line('เป้า ' + fN(r.target) + (r.ach != null ? ' · %ACH ' + fP(r.ach) : ''));
+    tip.hidden = false;
+    const b = el.getBoundingClientRect();
+    let lx = ev.clientX - b.left + 12; if (lx + tip.offsetWidth > b.width) lx = ev.clientX - b.left - tip.offsetWidth - 12;
+    tip.style.left = Math.max(0, lx) + 'px'; tip.style.top = Math.max(0, ev.clientY - b.top - 10) + 'px';
+  };
+  const g = svg.append('g');
+  rows.forEach((r) => {
+    const gx = g.append('g').on('mousemove', (ev) => show(ev, r)).on('mouseleave', () => { tip.hidden = true; });
+    gx.append('rect').attr('x', x(r.date)).attr('y', m.t).attr('width', x.bandwidth()).attr('height', H - m.b - m.t).attr('fill', 'transparent');
+    if (!r.has_data) return;
+    gx.append('rect').attr('x', x(r.date)).attr('width', x.bandwidth()).attr('y', y(r.iph18)).attr('height', y(0) - y(r.iph18)).attr('fill', '#e4002b').attr('rx', 2);
+    gx.append('rect').attr('x', x(r.date)).attr('width', x.bandwidth()).attr('y', y(r.total)).attr('height', y(r.iph18) - y(r.total)).attr('fill', '#ffb3bd').attr('rx', 2);
+    if (x.bandwidth() >= 16) gx.append('text').attr('class', 'vlab').attr('x', x(r.date) + x.bandwidth() / 2).attr('y', y(r.total) - 5).attr('text-anchor', 'middle').text(fN(r.total));
+  });
+  rows.filter((r) => r.target).forEach((r) => {
+    svg.append('line').attr('x1', x(r.date) - x.step() * 0.11).attr('x2', x(r.date) + x.bandwidth() + x.step() * 0.11).attr('y1', y(r.target)).attr('y2', y(r.target))
+      .attr('stroke', '#222').attr('stroke-width', 2).attr('stroke-dasharray', '4 3').style('pointer-events', 'none');
+  });
+});
+
+dash.draw('shop-area-opts', (sel) => {
+  const d = dash.data('area_day');
+  const names = d.status === 'ok' ? d.data.filter((r) => r.area !== 'TOTAL').map((r) => r.area).sort() : [];
+  sel.replaceChildren(new Option('ทุก Area', ''), ...names.map((n) => new Option(n, n)));
+  sel.value = TK.state.area;
+  sel.onchange = () => { TK.state.area = sel.value; redrawShops(); };
+});
+
+dash.draw('shop-rows', (tb) => {
+  const d = dash.data('shop_day');
+  if (tableErr(tb, d, 11)) return;
+  tb.replaceChildren();
+  const rows = shopFiltered();
+  if (!rows.length) { const tr = document.createElement('tr'); cell(tr, 'ไม่พบร้านตามตัวกรอง', 'l dim').colSpan = 11; tb.append(tr); return; }
+  rows.forEach((r) => {
+    const tr = document.createElement('tr');
+    cell(tr, r.shop, 'l'); cell(tr, r.area, 'l dim'); cell(tr, r.type_shop, 'l dim');
+    cell(tr, fN(r.target_day), r.target_day ? '' : 'dim'); cell(tr, fN(r.actual), r.actual ? '' : 'tk-bad');
+    if (r.ach == null) cell(tr, '–', 'dim'); else pillCell(tr, r.ach, r.ach);
+    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), r.gap >= 0 ? 'tk-good' : 'tk-bad');
+    cell(tr, fN(r.target_3d), r.target_3d ? '' : 'dim'); cell(tr, fN(r.actual_3d), r.actual_3d ? '' : 'dim');
+    if (r.ach_3d == null) cell(tr, '–', 'dim'); else pillCell(tr, r.ach_3d, r.ach_3d);
+    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), r.gap_3d >= 0 ? 'tk-good' : 'tk-bad');
+    tb.append(tr);
+  });
+});

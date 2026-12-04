@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPhone Dec Challenge — Daily Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+@font-face { font-family: 'Sarabun'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/sarabun-thai-400-normal.woff2') format('woff2'); unicode-range: U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC; }
+@font-face { font-family: 'Sarabun'; font-style: normal; font-weight: 500 700; font-display: swap; src: url('fonts/sarabun-thai-600-normal.woff2') format('woff2'); unicode-range: U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC; }
+@font-face { font-family: 'Sarabun'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/sarabun-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Sarabun'; font-style: normal; font-weight: 500 700; font-display: swap; src: url('fonts/sarabun-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+:root {
+  --color-fg: #1f1f1f; --color-fg-muted: #6b6b6b; --color-bg: #ffffff; --color-panel: #ffffff; --color-border-line: #e7e7e7;
+  --color-ok: #1f8a55; --color-warn: #c98a00; --color-bad: #c8102e;
+  --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 17px; --cds-font-size-title: 26px; --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 28px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 20px; --cds-pad-xl: 28px; --cds-radius: 8px;
+  --cds-text-secondary: #666; --cds-chart-grid: #eeeeee; --cds-chart-axis: #cccccc;
+  --cds-surface-popover: #ffffff; --cds-border: #e2e2e2; --cds-shadow-popover: 0 6px 20px rgba(0,0,0,.12);
+}
+body { margin: 0; background: #faf7f7; color: var(--color-fg); }
+#dash-root { max-width: 1400px; margin: 0 auto; padding: 20px; }
+.dash-select { font: inherit; font-size: var(--tk-body); padding: 6px 30px 6px 10px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background-color: #fff; color: var(--color-fg); }
+.tk { --tk-cap: calc(var(--cds-font-size-caption) + 3px); --tk-body: calc(var(--cds-font-size-body) + 3px); --tk-head: calc(var(--cds-font-size-heading) + 3px); --tk-title: calc(var(--cds-font-size-title) + 3px); display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-family: 'Sarabun', sans-serif; font-size: var(--tk-body); color: var(--color-fg); }
+.tk .dash-select, .tk button, .tk input { font-family: 'Sarabun', sans-serif; font-size: var(--tk-body); }
+.tk-head { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: flex-end; justify-content: space-between; }
+.tk-title { font-family: 'Sarabun', sans-serif; font-weight: 600; font-size: var(--tk-title); margin: 0; }
+.tk-sub { margin: 4px 0 0; font-size: var(--tk-cap); color: var(--color-fg-muted); }
+.tk-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tk-tab { font: inherit; font-size: var(--tk-cap); padding: 6px 10px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background-color: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.tk-tab.is-on { border-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.tk-tab:disabled { opacity: .4; cursor: default; }
+.tk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--cds-gap-md); }
+.tk-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md) var(--cds-pad-lg); min-width: 0; }
+.tk-label { font-size: var(--tk-cap); color: var(--color-fg-muted); margin: 0 0 4px; }
+.tk-big { font-family: 'Sarabun', sans-serif; font-weight: 600; font-size: var(--tk-title); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tk-mid { font-size: var(--tk-head); font-weight: var(--cds-font-weight-medium); line-height: 1.3; }
+.tk-small { font-size: var(--tk-cap); color: var(--color-fg-muted); margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.tk-good { color: var(--color-ok); } .tk-mid-c { color: var(--color-warn); } .tk-bad { color: var(--color-bad); }
+.tk-pill { display: inline-block; padding: 1px 6px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+.tk-pill.g { background: color-mix(in srgb, var(--color-ok) 18%, transparent); }
+.tk-pill.a { background: color-mix(in srgb, var(--color-warn) 20%, transparent); }
+.tk-pill.r { background: color-mix(in srgb, var(--color-bad) 16%, transparent); }
+.tk-note { font-size: var(--tk-cap); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); }
+.tk-models { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--cds-gap-sm); }
+.tk-mcard { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 8px 10px; background: var(--color-panel); min-width: 0; }
+.tk-bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-fg) 8%, transparent); margin-top: 6px; overflow: hidden; }
+.tk-bar > span { display: block; height: 100%; }
+.tk-days { border-top: 1px dashed var(--color-border-line); padding-top: 4px; color: var(--color-fg); }
+.tk > #header, .tk > #kpis, .tk > #incentive { order: -2; }
+.tk > #by-region { order: -1; }
+.tk > #hourly { order: 1; }
+.tk > #by-model { order: 2; }
+.tk > #notes { order: 3; }
+.tk-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--cds-gap-md) var(--cds-gap-lg); padding: 24px 28px; border-radius: 18px; color: #fff; background: radial-gradient(ellipse 45% 80% at 108% 125%, rgba(255,255,255,.95) 0 55%, rgba(255,255,255,0) 56%), radial-gradient(ellipse 70% 60% at -10% -30%, rgba(255,255,255,.14) 0 60%, transparent 61%), linear-gradient(115deg, #9a0019 0%, #c8102e 35%, #e4002b 65%, #ff4d5e 100%); box-shadow: 0 10px 30px rgba(200, 16, 46, .28); }
+.tk-hero .tk-title { color: #fff; font-size: calc(var(--tk-title) + 6px); }
+.tk-hero .tk-sub { color: rgba(255,255,255,.85); }
+.tk-kicker { margin: 0 0 4px; font-size: var(--tk-cap); letter-spacing: .08em; text-transform: uppercase; color: #ffe3e6; font-weight: 700; display: inline-block; background: rgba(0,0,0,.18); padding: 3px 12px; border-radius: 999px; }
+.tk-hero-side { position: relative; display: flex; align-items: center; gap: var(--cds-gap-md); }
+.tk-phones { width: 200px; height: auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,.35)); }
+.tk-ring { width: 130px; height: 130px; }
+.tk-ring text { fill: #fff; font-family: 'Sarabun', sans-serif; }
+.tk-hero .tk-tabs { grid-column: 1 / -1; }
+.tk-hero .tk-tab { background-color: rgba(255,255,255,.12); border-color: rgba(255,255,255,.25); color: #fff; }
+.tk-hero .tk-tab.is-on { background-color: #fff; color: #c8102e; border-color: #fff; font-weight: 700; }
+.tk-hero .tk-tab.is-challenge { box-shadow: inset 0 -3px 0 #fff; }
+.tk-hero .tk-tab.is-wd { box-shadow: inset 0 -3px 0 #ffb3bd; }
+.tk-hero .tk-tab:disabled { opacity: .5; }
+@media (max-width: 640px) { .tk-hero { grid-template-columns: 1fr; } .tk-phones { width: 140px; } .tk-ring { width: 110px; height: 110px; } }
+#kpis .tk-card { border-top: 4px solid #e4002b; border-radius: 14px; }
+#kpis .tk-card:nth-child(even) { border-top-color: #c8102e; }
+#kpis .tk-big { color: #c8102e; }
+#kpi-top-bma, #kpi-top-upc, #kpi-voucher { background: linear-gradient(160deg, color-mix(in srgb, #ffb3bd 30%, var(--color-panel)), var(--color-panel) 75%); }
+.tk-h2 { font-size: var(--tk-head); font-weight: var(--cds-font-weight-medium); margin: 0 0 4px; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; color: #fff; background: linear-gradient(90deg, #c8102e, #e4002b 70%, #ff4d5e); padding: 6px 18px 6px 12px; border-radius: 0 999px 999px 0; margin-left: calc(-1 * var(--cds-pad-lg)); }
+.tk-h2::before { content: ''; width: 6px; height: 1.1em; border-radius: 3px; background: #fff; }
+.tk-card { box-shadow: 0 4px 16px rgba(200, 16, 46, .08); border-color: color-mix(in srgb, #e4002b 14%, var(--color-border-line)); border-radius: 14px; }
+#by-model .tk-h2 { margin-left: 0; border-radius: 999px; }
+.tk-tb { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--cds-gap-md); }
+.tk-list { list-style: none; margin: 0; padding: 0; }
+.tk-list li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--color-border-line); font-size: var(--tk-body); }
+.tk-list .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-list .v { font-variant-numeric: tabular-nums; font-size: var(--tk-cap); color: var(--color-fg-muted); }
+.tk-rank { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center; font-size: var(--tk-cap); border: 1px solid var(--color-border-line); }
+.tk-wrap { overflow: auto; max-width: 100%; }
+.tk-wrap.tall { max-height: 620px; }
+.tk-table { border-collapse: collapse; font-size: var(--tk-cap); font-variant-numeric: tabular-nums; width: 100%; }
+.tk-table th, .tk-table td { padding: 5px 8px; border-bottom: 1px solid var(--color-border-line); text-align: right; white-space: nowrap; }
+.tk-table th { position: sticky; top: 0; background: color-mix(in srgb, var(--color-fg) 10%, var(--color-panel)); color: var(--color-fg); font-weight: 600; z-index: 1; border-bottom: 2px solid color-mix(in srgb, var(--color-fg) 40%, transparent); }
+.tk-table th.g-day { background: color-mix(in srgb, #e4002b 18%, var(--color-panel)); border-bottom-color: #e4002b; }
+.tk-table th.g-3d { background: color-mix(in srgb, #ff7a85 30%, var(--color-panel)); border-bottom-color: #ff4d5e; }
+.tk-table th.g-stk { background: color-mix(in srgb, #8a0018 12%, var(--color-panel)); border-bottom-color: #8a0018; }
+.tk-table .l { text-align: left; }
+.tk-table tr.tot td { font-weight: var(--cds-font-weight-medium); border-top: 1px solid var(--color-fg-muted); }
+.tk-table td.dim { color: var(--color-fg-muted); }
+.tk-table th.grp { border-left: 1px solid var(--color-border-line); }
+.tk-table tr.is-top td { background: color-mix(in srgb, #2e9e6b 12%, transparent); }
+.tk-table tr.is-top td:first-child { box-shadow: inset 4px 0 0 #2e9e6b; }
+.tk-table tr.is-bottom td { background: color-mix(in srgb, #e4002b 10%, transparent); }
+.tk-table tr.is-bottom td:first-child { box-shadow: inset 4px 0 0 #e4002b; }
+.tk-table td.rank { text-align: left; white-space: nowrap; }
+.tk-rk { display: inline-flex; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 12px; align-items: center; justify-content: center; font-weight: 700; background: color-mix(in srgb, var(--color-fg) 8%, transparent); }
+.tk-rk.top { background: #2e9e6b; color: #fff; }
+.tk-rk.bot { background: #e4002b; color: #fff; }
+.tk-inc tr.is-pay td { background: color-mix(in srgb, #2e9e6b 10%, transparent); }
+.tk-inc td.pay { font-weight: 700; color: var(--color-ok); }
+.tk-inc td.day { font-weight: 600; color: #c8102e; text-decoration: underline; }
+.tk-filters { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-sm); }
+.tk-search { font: inherit; font-size: var(--tk-body); color: var(--color-fg); background-color: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 10px; flex: 1 1 160px; max-width: 300px; min-width: 0; }
+.tk-btn { font-family: 'Sarabun', sans-serif; font-size: var(--tk-body); font-weight: 600; padding: 6px 14px; border-radius: 999px; border: 1px solid #c8102e; background: #fff; color: #c8102e; cursor: pointer; }
+.tk-btn:hover { background: #c8102e; color: #fff; }
+.tk-msg { align-self: center; margin: 0; }
+.tk-msg.ok { color: var(--color-ok); } .tk-msg.bad { color: var(--color-bad); }
+.tk-trend { position: relative; width: 100%; min-height: 320px; }
+.tk-trend svg { display: block; overflow: visible; }
+.tk-trend .axis text { fill: var(--cds-text-secondary); font-size: var(--tk-cap); font-family: 'Sarabun', sans-serif; }
+.tk-trend .axis path, .tk-trend .axis line { stroke: var(--cds-chart-axis); }
+.tk-trend .grid line { stroke: var(--cds-chart-grid); }
+.tk-trend .vlab { fill: var(--color-fg); font-size: 12px; font-weight: 600; font-family: 'Sarabun', sans-serif; }
+.tk-tip2 { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 10px; padding: 8px 12px; font-size: var(--tk-cap); line-height: 1.5; white-space: nowrap; z-index: 5; }
+.tk-tip2 strong { display: block; color: #c8102e; }
+.tk-legend-row { display: flex; gap: var(--cds-gap-md); font-size: var(--tk-cap); color: var(--color-fg-muted); margin-bottom: 6px; flex-wrap: wrap; }
+.tk-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.tk-sw.s18 { background: #e4002b; } .tk-sw.sN { background: #ffb3bd; } .tk-sw.stg { background: transparent; border-top: 2px dashed #222; height: 0; width: 16px; border-radius: 0; vertical-align: middle; }
+.tk-foot { font-size: var(--tk-cap); color: var(--color-fg-muted); }
+.tk-foot summary { cursor: pointer; }
+.tk-foot li { line-height: 1.6; }
+.tk-err { color: var(--color-bad); font-size: var(--tk-cap); }
+@media print { .tk-wrap.tall { max-height: none; } }
+</style>
+</head>
+<body>
+<div id="dash-root">
+<div class="tk">
+  <header class="tk-head tk-hero" id="header">
+    <div class="tk-hero-text">
+      <p class="tk-kicker">Game Plan iPhone · WW · 5 – 11 Dec 2026</p>
+      <h1 class="tk-title">iPhone Dec Challenge — <span data-draw="num" data-source="kpi" data-field="day_label" data-row="0" data-fmt="text">—</span></h1>
+      <p class="tk-sub">Weekend 5–7 Dec เป้า 650/วัน · Weekday 8–11 Dec เป้า 390/วัน · ข้อมูล ณ <span data-draw="num" data-source="kpi" data-field="asof_label" data-row="0" data-fmt="text">—</span></p>
+    </div>
+    <div class="tk-hero-side">
+      <div class="tk-ring" id="challenge-ring" data-draw="ring" data-source="kpi3"></div>
+      <svg class="tk-phones" viewBox="0 0 260 200" role="img" aria-label="ไอคอนเป้าหมายและโทรศัพท์">
+        <circle cx="70" cy="100" r="62" fill="#fff"/>
+        <circle cx="70" cy="100" r="46" fill="none" stroke="#e4002b" stroke-width="10"/>
+        <circle cx="70" cy="100" r="26" fill="none" stroke="#e4002b" stroke-width="10"/>
+        <circle cx="70" cy="100" r="8" fill="#e4002b"/>
+        <path d="M70 100 L118 52" stroke="#9a0019" stroke-width="6" stroke-linecap="round"/>
+        <path d="M110 46 L126 44 L124 60 Z" fill="#9a0019"/>
+        <circle cx="196" cy="100" r="62" fill="#fff"/>
+        <g transform="translate(196 100) rotate(12)">
+          <rect x="-24" y="-44" width="48" height="88" rx="10" fill="#ffe3e6" stroke="#c8102e" stroke-width="5"/>
+          <rect x="-8" y="-38" width="16" height="4" rx="2" fill="#c8102e"/>
+          <path d="M0 8 C-10 -2 -14 6 -8 12 L0 20 L8 12 C14 6 10 -2 0 8 Z" fill="#e4002b"/>
+        </g>
+      </svg>
+    </div>
+    <div class="tk-tabs" id="day-tabs" role="group" aria-label="เลือกวัน">
+      <button class="tk-tab" type="button" data-day="2026-12-01">Tue 1 Dec</button>
+      <button class="tk-tab" type="button" data-day="2026-12-02">Wed 2 Dec</button>
+      <button class="tk-tab" type="button" data-day="2026-12-03">Thu 3 Dec</button>
+      <button class="tk-tab" type="button" data-day="2026-12-04">Fri 4 Dec</button>
+      <button class="tk-tab is-challenge" type="button" data-day="2026-12-05">Sat 5 Dec</button>
+      <button class="tk-tab is-challenge" type="button" data-day="2026-12-06">Sun 6 Dec</button>
+      <button class="tk-tab is-challenge" type="button" data-day="2026-12-07">Mon 7 Dec</button>
+      <button class="tk-tab is-wd" type="button" data-day="2026-12-08">Tue 8 Dec</button>
+      <button class="tk-tab is-wd" type="button" data-day="2026-12-09">Wed 9 Dec</button>
+      <button class="tk-tab is-wd" type="button" data-day="2026-12-10">Thu 10 Dec</button>
+      <button class="tk-tab is-wd" type="button" data-day="2026-12-11">Fri 11 Dec</button>
+    </div>
+  </header>
+
+  <section id="kpis">
+    <p class="tk-label">สรุปช่วง Challenge 5–11 Dec (รวม 7 วัน)</p>
+    <div class="tk-grid">
+    <div class="tk-card" id="kpi-target">
+      <p class="tk-label">Target 5–11 Dec</p>
+      <div class="tk-big" data-draw="num" data-source="kpi3" data-field="target_3d" data-row="0">—</div>
+      <p class="tk-small">Unit · 650×3 (Weekend) + 390×4 (Weekday)</p>
+    </div>
+    <div class="tk-card" id="kpi-actual">
+      <p class="tk-label">Actual 5–11 Dec</p>
+      <div class="tk-big" data-draw="num" data-source="kpi3" data-field="actual" data-row="0">—</div>
+      <p class="tk-small">iPhone 18 <span data-draw="num" data-source="kpi3" data-field="iph18" data-row="0">—</span> · N- <span data-draw="num" data-source="kpi3" data-field="iphN" data-row="0">—</span></p>
+    </div>
+    <div class="tk-card" id="kpi-top-bma">
+      <p class="tk-label">★ TOP BMA (5–11 Dec)</p>
+      <div class="tk-mid" data-draw="num" data-source="kpi3" data-field="top_bma" data-row="0" data-fmt="text">—</div>
+      <p class="tk-small"><span data-draw="num" data-source="kpi3" data-field="top_bma_pct" data-row="0" data-fmt="pill">—</span> · <span data-draw="num" data-source="kpi3" data-field="top_bma_actual" data-row="0">—</span> / <span data-draw="num" data-source="kpi3" data-field="top_bma_target" data-row="0">—</span> Unit</p>
+    </div>
+    <div class="tk-card" id="kpi-top-upc">
+      <p class="tk-label">★ TOP UPC (5–11 Dec)</p>
+      <div class="tk-mid" data-draw="num" data-source="kpi3" data-field="top_upc" data-row="0" data-fmt="text">—</div>
+      <p class="tk-small"><span data-draw="num" data-source="kpi3" data-field="top_upc_pct" data-row="0" data-fmt="pill">—</span> · <span data-draw="num" data-source="kpi3" data-field="top_upc_actual" data-row="0">—</span> / <span data-draw="num" data-source="kpi3" data-field="top_upc_target" data-row="0">—</span> Unit</p>
+    </div>
+    <div class="tk-card" id="kpi-remaining">
+      <p class="tk-label">Remaining to Target</p>
+      <div class="tk-big" data-draw="num" data-source="kpi3" data-field="remaining" data-row="0" data-fmt="signed">—</div>
+      <p class="tk-small">ต้องขายเฉลี่ย <span data-draw="num" data-source="kpi3" data-field="need_per_day" data-row="0">—</span> เครื่อง/วัน · เหลือ <span data-draw="num" data-source="kpi3" data-field="days_left" data-row="0" data-fmt="text">—</span> วัน</p>
+    </div>
+    <div class="tk-card" id="kpi-ach">
+      <p class="tk-label">%ACH 5–11 Dec · %ACH Pace</p>
+      <div><span class="tk-big" data-draw="num" data-source="kpi3" data-field="ach_3d" data-row="0" data-fmt="pct-c">—</span> <span class="tk-small">สะสม</span> &nbsp; <span class="tk-big" data-draw="num" data-source="kpi3" data-field="ach_pace" data-row="0" data-fmt="pct-c">—</span> <span class="tk-small">Pace</span></div>
+      <p class="tk-small">เวลาผ่านไป <span data-draw="num" data-source="kpi3" data-field="time_pct" data-row="0" data-fmt="pct">—</span> ของ 7 วัน (เทียบเป้าที่ควรได้ถึงตอนนี้)</p>
+    </div>
+    <div class="tk-card" id="kpi-split">
+      <p class="tk-label">Weekend · Weekday</p>
+      <p class="tk-mid">WE <span data-draw="num" data-source="kpi3" data-field="we_actual" data-row="0">—</span> / <span data-draw="num" data-source="kpi3" data-field="we_target" data-row="0">—</span></p>
+      <p class="tk-mid">WD <span data-draw="num" data-source="kpi3" data-field="wd_actual" data-row="0">—</span> / <span data-draw="num" data-source="kpi3" data-field="wd_target" data-row="0">—</span></p>
+      <p class="tk-small">Weekend 5–7 Dec · Weekday 8–11 Dec</p>
+    </div>
+    <div class="tk-card" id="kpi-voucher">
+      <p class="tk-label">🎁 Incentive สะสม (Voucher Lotus’s)</p>
+      <div class="tk-big" data-draw="num" data-source="kpi3" data-field="voucher_baht" data-row="0">—</div>
+      <p class="tk-small">บาท · จากยอดที่เกินเป้ารายวัน <span data-draw="num" data-source="kpi3" data-field="voucher_units" data-row="0">—</span> เครื่อง × 100</p>
+    </div>
+    </div>
+  </section>
+
+  <section id="by-model">
+    <h2 class="tk-h2">By Model · Actual</h2>
+    <p class="tk-note">ยอดขายรายรุ่นของวันที่เลือก · % = สัดส่วนของยอดรวม · Stock ณ เวลาที่ดึงข้อมูล</p>
+    <p class="tk-label">ยอดขายรายวัน · ตัวเลขใหญ่ = วัน <span data-draw="num" data-source="kpi" data-field="day_label" data-row="0" data-fmt="text">—</span> · บรรทัดล่าง = ยอดรวม Weekend (5–7 Dec) · Weekday (8–11 Dec)</p>
+    <div class="tk-models" data-draw="model-cards" data-source="model_day"></div>
+    <p class="tk-label" style="margin-top: var(--cds-gap-md)">ยอดรวมช่วง Challenge 5–11 Dec (รวม 7 วัน)</p>
+    <div class="tk-models" data-draw="model-cards" data-source="model_challenge"></div>
+  </section>
+
+  <section class="tk-card" id="top-bottom">
+    <h2 class="tk-h2">TOP 3 / BOTTOM 3</h2>
+    <p class="tk-note">by Area · %ACH 5–11 (Actual 5–11 / Target 5–11) · สะสมช่วง Challenge</p>
+    <div class="tk-tb">
+      <div><p class="tk-label tk-good">▲ TOP 3</p><ul class="tk-list" data-draw="top3"></ul></div>
+      <div><p class="tk-label tk-bad">▼ BOTTOM 3</p><ul class="tk-list" data-draw="bottom3"></ul></div>
+    </div>
+  </section>
+
+  <section class="tk-card" id="incentive">
+    <h2 class="tk-h2">Incentive รายวัน (WW)</h2>
+    <p class="tk-note">จ่ายเฉพาะยอดที่เกิน Target ของวันนั้น เครื่องละ 100 บาท เป็น Voucher Lotus’s · วันที่ขายไม่ถึงเป้าไม่ได้ Incentive และไม่หักจากวันอื่น</p>
+    <div class="tk-wrap">
+      <table class="tk-table tk-inc">
+        <thead><tr>
+          <th class="l">Day</th><th class="l">ช่วง</th>
+          <th class="g-day">Target by Day</th><th class="g-day">Sell Out</th><th class="g-day">Target vs Sell Out</th>
+          <th class="g-3d">Incentive/Unit (บาท)</th><th class="g-3d">Pay Incentive (บาท)</th><th class="l">สถานะ</th>
+        </tr></thead>
+        <tbody data-draw="incentive-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tk-card" id="by-region">
+    <h2 class="tk-h2">By Region</h2>
+    <p class="tk-note">รวมทุก Area ใน Region · ตัวเลขรายวัน = วันที่เลือก · 5–11 = สะสมช่วง Challenge 5–11 Dec (Weekend + Weekday)</p>
+    <div class="tk-wrap">
+      <table class="tk-table">
+        <thead><tr>
+          <th class="l">Region</th><th class="grp">Areas</th><th>Shops</th><th>No Sale</th>
+          <th class="grp g-day">Target/วัน</th><th class="g-day">Actual/วัน</th><th class="g-day">%ACH Day</th><th class="g-day">GAP Day</th>
+          <th class="grp g-3d">Target 5–11</th><th class="g-3d">Actual 5–11</th><th class="g-3d">%ACH 5–11</th><th class="g-3d">GAP 5–11</th>
+          <th class="grp g-stk">Stock 18</th><th class="g-stk">Stock N-</th>
+        </tr></thead>
+        <tbody data-draw="region-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tk-card" id="by-area">
+    <h2 class="tk-h2">By Area</h2>
+    <p class="tk-note">15 Area · Rank ตาม %ACH 5–11 (Actual 5–11 ÷ Target 5–11) · 🥇🥈🥉 = TOP 3 · 🔻 = BOTTOM 3 · 5–11 = สะสมช่วง Challenge 5–11 Dec (Weekend + Weekday)</p>
+    <div class="tk-filters">
+      <button class="tk-btn" type="button" id="area-capture">📷 Capture By Area</button>
+      <span class="tk-small tk-msg ok" id="area-msg-ok" hidden>บันทึกไฟล์แล้ว</span>
+      <span class="tk-small tk-msg bad" id="area-msg-bad" hidden>ไม่ได้บันทึกไฟล์</span>
+    </div>
+    <div class="tk-wrap">
+      <table class="tk-table">
+        <thead><tr>
+          <th>Rank</th><th class="l">Region</th><th class="l">Area</th><th class="grp">Shops</th><th>No Sale</th>
+          <th class="grp g-day">Target/วัน</th><th class="g-day">Actual/วัน</th><th class="g-day">%ACH Day</th><th class="g-day">GAP Day</th>
+          <th class="grp g-3d">Target 5–11</th><th class="g-3d">Actual 5–11</th><th class="g-3d">%ACH 5–11</th><th class="g-3d">GAP 5–11</th>
+          <th class="grp g-stk">Stock 18</th><th class="g-stk">Stock N-</th>
+        </tr></thead>
+        <tbody data-draw="area-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tk-card" id="hourly">
+    <h2 class="tk-h2">Hourly Sales (Unit) — Area · iPhone All Model</h2>
+    <p class="tk-note">ยอดรายชั่วโมงตามเวลาออกบิล · สีเข้ม = ขายมาก</p>
+    <div class="tk-wrap">
+      <table class="tk-table">
+        <thead><tr>
+          <th class="l">Area</th><th class="grp">รวม</th><th class="grp">≤10</th><th>11</th><th>12</th><th>13</th><th>14</th><th>15</th><th>16</th><th>17</th><th>18</th><th>19</th><th>20+</th>
+        </tr></thead>
+        <tbody data-draw="hourly-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tk-card" id="by-shop">
+    <h2 class="tk-h2">By Shop</h2>
+    <p class="tk-note">เป้า/วัน = เป้าต่อวันของ Area แบ่งตาม % Con ปัดเป็นจำนวนเต็ม (รวมทุกร้านเท่าเป้า Area)</p>
+    <div class="tk-filters">
+      <select class="dash-select" id="shop-area" aria-label="Area" data-draw="shop-area-opts"></select>
+      <select class="dash-select" id="shop-type" aria-label="Type Shop">
+        <option value="">ทุก Type Shop</option>
+        <option value="Matching">Matching</option>
+        <option value="Non Matching">Non Matching</option>
+        <option value="DTAC HALL">DTAC HALL</option>
+        <option value="DTAC COCO">DTAC COCO</option>
+      </select>
+      <select class="dash-select" id="shop-sale" aria-label="ยอดขาย">
+        <option value="">ทุกร้าน</option>
+        <option value="nosale">เฉพาะร้านที่ยังไม่มียอด</option>
+      </select>
+      <input class="tk-search" id="shop-q" type="search" placeholder="ค้นหาชื่อร้าน" aria-label="ค้นหาชื่อร้าน">
+      <button class="tk-btn" type="button" id="shop-export">⬇ Export CSV</button>
+      <button class="tk-btn" type="button" id="shop-capture">📷 Capture</button>
+      <span class="tk-small tk-msg ok" id="shop-msg-ok" hidden>บันทึกไฟล์แล้ว</span>
+      <span class="tk-small tk-msg bad" id="shop-msg-bad" hidden>ไม่ได้บันทึกไฟล์</span>
+    </div>
+    <div class="tk-wrap tall">
+      <table class="tk-table">
+        <thead><tr>
+          <th class="l">Shop</th><th class="l">Area</th><th class="l">Type</th>
+          <th class="grp g-day">Target/วัน</th><th class="g-day">Actual/วัน</th><th class="g-day">%ACH Day</th><th class="g-day">GAP Day</th>
+          <th class="grp g-3d">Target 5–11</th><th class="g-3d">Actual 5–11</th><th class="g-3d">%ACH 5–11</th><th class="g-3d">GAP 5–11</th>
+        </tr></thead>
+        <tbody data-draw="shop-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tk-card" id="trend">
+    <h2 class="tk-h2">Trends Daily Sale</h2>
+    <p class="tk-note">ยอด iPhone รายวันทั้ง WW (แท่ง = iPhone 18 + N-) · เส้นประ = เป้าต่อวัน · พื้นชมพู = ช่วง Challenge 5–11 Dec · ชี้ที่แท่งเพื่อดูรายละเอียด</p>
+    <div class="tk-legend-row"><span><i class="tk-sw s18"></i>iPhone 18</span><span><i class="tk-sw sN"></i>iPhone N-</span><span><i class="tk-sw stg"></i>Target/วัน</span></div>
+    <div class="tk-trend" data-draw="trend-chart"></div>
+  </section>
+
+  <details class="tk-foot" id="notes">
+    <summary>นิยามและหมายเหตุ</summary>
+    <ul>
+      <li>Actual = ยอด iPhone (H/S,IPH) จาก Daily Sale Report บริษัท ไวร์เออ แอนด์ ไวร์เลส ไม่นับ Credit Note · iPhone 18 = 18 Pro Max, 18 Pro, DUO · N- = 17 Pro Max, 17 Pro, 17, Air และรุ่นก่อนหน้า (Other N- = รุ่นก่อน 17 และ 17e)</li>
+      <li>Target ตาม Game Plan: Weekend 5–7 Dec 650/วัน (เป้าราย Area ตามตารางที่ได้รับ ผลรวม 651 จากการปัดเศษ) · Weekday 8–11 Dec 390/วัน (แบ่งราย Area ตามสัดส่วนยอด Nov ปัดเศษให้รวม 390) · แถว TOTAL ใช้ 650 / 390 และเป้ารวม 3,510 · วันนอกช่วง (1–4 Dec) เทียบกับเป้า Weekday 390 เพื่ออ้างอิง</li>
+      <li>Incentive = ยอด WW ที่เกินเป้าของแต่ละวัน × 100 บาท (Voucher Lotus’s) วันที่ไม่ถึงเป้าไม่จ่าย · ยอดขายนับเฉพาะ 239 สาขาในรายชื่อ ร้านที่ไม่อยู่ในรายชื่อ (เช่น 80101338, 80101631) ไม่ถูกนับ</li>
+      <li>สีของ %ACH: ≥80% เขียว, 60–79% เหลือง, &lt;60% แดง</li>
+      <li>No Sale = ร้านในรายชื่อ 239 สาขาที่ยังไม่มียอด iPhone ในวันที่เลือก</li>
+      <li>Stock = ยอดคงเหลือ iPhone จาก Stock Balance Summary By Product ณ เวลาที่ดึงข้อมูล</li>
+    </ul>
+  </details>
+</div>
+</div>
+<script src="runtime.js"></script>
+<script src="tk_calc.js"></script>
+<script src="tk_draw.js"></script>
+</body>
+</html>

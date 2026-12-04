@@ -1,0 +1,16 @@
+area,region_group,target_day,target_wd
+BMA I - North West,BMA,88,53
+BMA II - South West,BMA,61,37
+BMA III - North East,BMA,74,45
+BMA IV - South East,BMA,78,46
+BMA V - Central,BMA,68,41
+UPC - Central,UPC II,24,14
+UPC - Central Northeast,UPC I,16,9
+UPC - East,UPC II,51,30
+UPC - Lower North,UPC I,12,7
+UPC - Lower Northeast,UPC I,29,17
+UPC - Lower South,UPC II,16,10
+UPC - Upper North,UPC I,33,20
+UPC - Upper Northeast,UPC I,29,17
+UPC - Upper South,UPC II,39,24
+UPC - West,UPC II,33,20
