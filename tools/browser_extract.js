@@ -1,6 +1,6 @@
 // Run in a Chrome tab on http://inv.true.th/inventory/ (signed in). Usage: paste this whole file as one javascript_tool call.
-// It pulls Daily Sale (company 1003) for FROM..TO and the current stock, aggregates them, and writes a compact
-// text payload into the page body (padded so the page-text tool output is long). Then read it with get_page_text.
+// It pulls Daily Sale (company 1003) for yesterday + today and the current stock, aggregates them and returns a
+// compact text payload (ASOF ... END), padded past 50 KB so the tool result is saved to a file.
 (async () => {
   const today = new Date();
   const pad = (n) => String(n).padStart(2, '0');
@@ -61,6 +61,6 @@
   out.push('U ' + JSON.stringify(U));
   out.push('END');
   const payload = out.join('\n');
-  const pre = document.createElement('pre'); pre.textContent = payload; document.body.replaceChildren(pre);
-  return { lines: out.length, chars: payload.length, latestBill: latest.toString() };
+  // Padded past 50 KB so the tool saves the result to a file instead of printing it
+  return payload + '\n' + 'PAD '.repeat(15000);
 })()

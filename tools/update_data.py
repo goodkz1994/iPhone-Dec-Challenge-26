@@ -32,7 +32,12 @@ def write_csv(name, fields, rows):
 def main(path):
     H, M, S, K = {}, {}, {}, {}
     asof, dates, unmapped = None, [], {}
-    for line in open(path, encoding='utf-8'):
+    text = open(path, encoding='utf-8').read()
+    if '\\n' in text and text.count('\n') < 5:   # tool output saved as a JSON string
+        text = text.replace('\\n', '\n').replace('\\"', '"')
+    text = text[text.find('ASOF'):]
+    text = text[:text.find('\nEND')]
+    for line in text.splitlines():
         p = line.split()
         if not p or p[0] == 'END':
             continue
