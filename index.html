@@ -59,8 +59,9 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 .tk-shot-img { cursor: copy; max-width: 100%; max-height: 70vh; object-fit: contain; border: 1px solid #eee; border-radius: 8px; align-self: center; }
 .tk-shot-btns { display: flex; gap: 8px; justify-content: flex-end; }
 .tk > #model-summary { order: -1; }
-.tk:not([data-page="ms"]) > #model-summary { display: none; }
-.tk[data-page="ms"] > section:not(#model-summary), .tk[data-page="ms"] #day-tabs, .tk[data-page="ms"] > .tk-linebox { display: none; }
+/* the 📊 tab is on when its button has is-on (set by the tab script) */
+.tk:not(:has(.tk-page[data-period="ms"].is-on)) > #model-summary { display: none; }
+.tk:has(.tk-page[data-period="ms"].is-on) > section:not(#model-summary), .tk:has(.tk-page[data-period="ms"].is-on) #day-tabs, .tk:has(.tk-page[data-period="ms"].is-on) > .tk-linebox { display: none; }
 .tk-ms-block { margin-bottom: var(--cds-gap-md); }
 .tk-ms th, .tk-ms td { text-align: center; }
 .tk-ms th.ms-g { font-size: var(--tk-body); font-weight: 700; }
