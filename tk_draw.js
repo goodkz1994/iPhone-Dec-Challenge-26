@@ -419,11 +419,14 @@ dash.draw('shop-rows', (tb) => {
 });
 
 // ---- Text for LINE ----
-dash.draw('line-text', (el) => {
+// The panel is not a drawing: this script fills it whenever data changes and each time it opens
+const fillLine = () => {
   const d = dash.data('line_text');
-  if (d.status !== 'ok' || !d.data[0]) { el.textContent = d.status === 'error' ? 'สร้างข้อความไม่สำเร็จ' : '—'; return; }
-  el.textContent = d.data[0].text;
-});
+  const t = d.status === 'ok' && d.data[0] ? d.data[0].text : d.status === 'error' ? 'สร้างข้อความไม่สำเร็จ: ' + (d.error && d.error.message ? d.error.message : 'ไม่ทราบสาเหตุ') : 'กำลังโหลด…';
+  document.querySelectorAll('#line-pre').forEach((el) => { el.textContent = t; });
+};
+dash.onData(fillLine);
+document.querySelectorAll('#line-text').forEach((box) => box.addEventListener('toggle', () => { if (box.open) fillLine(); }));
 document.querySelectorAll('#line-copy').forEach((btn) => btn.addEventListener('click', async () => {
   const d = dash.data('line_text');
   if (d.status !== 'ok' || !d.data[0]) return;
