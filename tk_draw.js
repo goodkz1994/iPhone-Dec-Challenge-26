@@ -521,7 +521,7 @@ document.querySelectorAll('#ms-capture').forEach((btn) => btn.addEventListener('
   const grad = g.createLinearGradient(0, 0, width, 0); grad.addColorStop(0, '#9a0019'); grad.addColorStop(.5, '#e4002b'); grad.addColorStop(1, '#ff4d5e');
   g.fillStyle = grad; g.fillRect(0, 0, width, 62);
   g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 22px Sarabun, sans-serif'; g.fillText('iPhone Dec Challenge — สรุปรายรุ่นรายวัน (WW)', PAD, 30);
-  g.font = '400 14px Sarabun, sans-serif'; g.fillText('Target รายรุ่น = เป้าวันแบ่งตามสัดส่วนยอดขายจริง 23 Nov–4 Dec', PAD, 52);
+  g.font = '400 14px Sarabun, sans-serif'; g.fillText('Target รายรุ่น 5–7 Dec ตามตาราง Retail WW (625/วัน) · 8–11 Dec แบ่งเป้า 390 ตามสัดส่วนยอดขาย', PAD, 52);
   const BG = { g18: '#e8eef8', g17: '#ffffff', g15: '#ffffff', gsum: '#e8f0fb' };
   const col = (v) => (v == null ? '#999' : v >= 80 ? '#1f7a4d' : v >= 60 ? '#a06b00' : '#c8102e');
   let y = HEAD;

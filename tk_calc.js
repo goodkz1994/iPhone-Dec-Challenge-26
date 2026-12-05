@@ -368,7 +368,9 @@ dash.calc('model_summary', {
     return TK.CH_DAYS.map((d) => {
       const dd = new Date(d + 'T00:00:00Z'), lw = TK.addDays(d, -7);
       const has = d <= latest;
-      const T = split(TK.goal(d));
+      // Weekend 5–7 Dec: model targets from the Retail WW table (625/day); other days: day goal split by model mix
+      const MT_WE = { '18P': 99, '18PM': 323, 'DUO': 21, '17': 50, 'AIR': 0, '17P': 46, '17PM': 65, 'OTH': 21 };
+      const T = TK.isWE(d) ? MT_WE : split(TK.goal(d));
       const row = { date: d, label: TK.DOW[dd.getUTCDay()] + ' ' + dd.getUTCDate() + '/12', period: TK.isWE(d) ? 'Weekend' : 'Weekday', has_data: has, partial: d === latest };
       const put = (k, t, a, l) => { row['t_' + k] = t; row['a_' + k] = has ? a : null; row['l_' + k] = l; row['p_' + k] = has ? ach(a, t) : null; row['w_' + k] = has ? wow(a, l) : null; };
       COLS.forEach((m) => put(m, T[m], sumOn(d, m), sumOn(lw, m)));
