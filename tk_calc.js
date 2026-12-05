@@ -343,3 +343,40 @@ dash.calc('line_text', {
     return [{ text: out.join('\n') }];
   }
 });
+
+dash.calc('model_summary', {
+  inputs: ['area_model'],
+  title: 'สรุปรายรุ่นรายวัน 5–11 Dec',
+  description: 'ต่อวัน 5–11 Dec และต่อรุ่น: Target (เป้ารวมของวันแบ่งตามสัดส่วนรุ่นที่ขายจริง 23 Nov–4 Dec ปัดเป็นจำนวนเต็มให้รวมเท่าเป้าวัน), Actual, %ACH, ยอดวันเดียวกันของสัปดาห์ก่อน และ %WoW',
+  fn: (area_model) => {
+    const COLS = ['18P', '18PM', 'DUO', '17', 'AIR', '17P', '17PM', 'OTH'];
+    const S18 = ['18P', '18PM', 'DUO'];
+    const latest = area_model.reduce((m, r) => (r.date > m ? r.date : m), '');
+    const sumOn = (d, m) => d3.sum(area_model.filter((r) => r.date === d), (r) => +r['m_' + m] || 0);
+    // model mix from 23 Nov to 4 Dec
+    const mixRows = area_model.filter((r) => r.date >= '2026-11-23' && r.date <= '2026-12-04');
+    const mix = {}; COLS.forEach((m) => { mix[m] = d3.sum(mixRows, (r) => +r['m_' + m] || 0); });
+    const mixTot = d3.sum(COLS, (m) => mix[m]) || 1;
+    const split = (T) => {
+      const ex = COLS.map((m) => { const e = T * mix[m] / mixTot; return { m, e, b: Math.floor(e) }; });
+      const left = T - d3.sum(ex, (x) => x.b);
+      [...ex].sort((a, b) => (b.e - b.b) - (a.e - a.b)).slice(0, left).forEach((x) => { x.b += 1; });
+      const o = {}; ex.forEach((x) => { o[x.m] = x.b; }); return o;
+    };
+    const ach = (a, t) => (a == null || !t ? null : TK.r1(a / t * 100));
+    const wow = (a, l) => (a == null || !l ? null : Math.round((a / l - 1) * 100));
+    return TK.CH_DAYS.map((d) => {
+      const dd = new Date(d + 'T00:00:00Z'), lw = TK.addDays(d, -7);
+      const has = d <= latest;
+      const T = split(TK.goal(d));
+      const row = { date: d, label: TK.DOW[dd.getUTCDay()] + ' ' + dd.getUTCDate() + '/12', period: TK.isWE(d) ? 'Weekend' : 'Weekday', has_data: has, partial: d === latest };
+      const put = (k, t, a, l) => { row['t_' + k] = t; row['a_' + k] = has ? a : null; row['l_' + k] = l; row['p_' + k] = has ? ach(a, t) : null; row['w_' + k] = has ? wow(a, l) : null; };
+      COLS.forEach((m) => put(m, T[m], sumOn(d, m), sumOn(lw, m)));
+      const grp = (list) => [d3.sum(list, (m) => T[m]), d3.sum(list, (m) => sumOn(d, m)), d3.sum(list, (m) => sumOn(lw, m))];
+      put('T18', ...grp(S18));
+      put('TN', ...grp(COLS.filter((m) => !S18.includes(m))));
+      put('TOT', ...grp(COLS));
+      return row;
+    });
+  }
+});

@@ -58,6 +58,17 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 .tk-shot-msg.bad { color: var(--color-bad); }
 .tk-shot-img { cursor: copy; max-width: 100%; max-height: 70vh; object-fit: contain; border: 1px solid #eee; border-radius: 8px; align-self: center; }
 .tk-shot-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.tk > #model-summary { order: -1; }
+.tk-ms-block { margin-bottom: var(--cds-gap-md); }
+.tk-ms th, .tk-ms td { text-align: center; }
+.tk-ms th.ms-g { font-size: var(--tk-body); font-weight: 700; }
+.tk-ms th.ms-corner, .tk-ms th.ms-day { text-align: left; background: #f1f1f1; }
+.tk-ms th.ms-day { color: #c8102e; }
+.tk-ms .g18 { background: color-mix(in srgb, #2a5aa8 9%, var(--color-panel)); }
+.tk-ms .gsum { background: color-mix(in srgb, #2a5aa8 7%, var(--color-panel)); }
+.tk-ms th.gsum.ms-g { color: #2a5aa8; }
+.tk-ms td.ms-n { font-weight: 700; }
+.tk-ms td.ms-b { font-weight: 700; }
 .tk-linebox { position: fixed; top: 14px; right: 14px; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; }
 .tk-linebox > summary { list-style: none; cursor: pointer; font-family: 'Sarabun', sans-serif; font-size: var(--tk-body); font-weight: 700; color: #fff; background: #06c755; padding: 10px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); border: 2px solid #fff; user-select: none; }
 .tk-linebox > summary::-webkit-details-marker { display: none; }
@@ -299,6 +310,15 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
       <pre class="tk-line" data-draw="line-text"></pre>
     </div>
   </details>
+
+  <section class="tk-card" id="model-summary">
+    <h2 class="tk-h2">📊 สรุปรายรุ่นรายวัน 5–11 Dec (WW)</h2>
+    <p class="tk-note">Target รายรุ่น = เป้าของวัน (Weekend 650 / Weekday 390) แบ่งตามสัดส่วนรุ่นที่ขายจริง 23 Nov–4 Dec ปัดเป็นจำนวนเต็ม · Last Week = วันเดียวกันของสัปดาห์ก่อน (ทั้งวัน) · วันที่ยังไม่ปิดวัน %WoW จะเทียบกับยอดเต็มวันของสัปดาห์ก่อน · 15 / N- = รุ่นอื่นนอกเหนือ 17 Series</p>
+    <div class="tk-filters">
+      <button class="tk-btn" type="button" id="ms-capture">📷 Capture</button>
+    </div>
+    <div data-draw="model-summary"></div>
+  </section>
 
   <section class="tk-card" id="by-region">
     <h2 class="tk-h2">By Region</h2>

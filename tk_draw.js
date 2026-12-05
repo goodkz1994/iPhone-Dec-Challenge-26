@@ -470,3 +470,87 @@ document.querySelectorAll('#shot-save').forEach((b) => b.addEventListener('click
   if (!SHOT.blob) return;
   try { const dl = await claude.use('downloads'); if (dl) await dl.save({ filename: SHOT.name, data: SHOT.blob }); } catch (e) { /* the viewer declined or saving is unavailable */ }
 }));
+
+// ---- สรุปรายรุ่นรายวัน (DSRO layout) ----
+const MS_GROUPS = [['18 Series', [['18P', 'Pro'], ['18PM', 'ProMax'], ['DUO', 'Duo']], 'g18'], ['17 Series', [['17', 'Normal'], ['AIR', 'Air'], ['17P', 'Pro'], ['17PM', 'ProMax']], 'g17'], ['15', [['OTH', '15 / N-']], 'g15'], ['Summary', [['T18', 'Total 18'], ['TN', 'Total N-'], ['TOT', 'Total']], 'gsum']];
+const msTone = (v) => (v == null ? '' : v >= 80 ? 'tk-good' : v >= 60 ? 'tk-mid-c' : 'tk-bad');
+dash.draw('model-summary', (el) => {
+  const d = dash.data('model_summary');
+  el.replaceChildren();
+  if (d.status !== 'ok') { if (d.status === 'error') { const p = document.createElement('p'); p.className = 'tk-err'; p.textContent = 'โหลดตารางสรุปไม่สำเร็จ'; el.append(p); } return; }
+  d.data.forEach((r) => {
+    const wrap = document.createElement('div'); wrap.className = 'tk-wrap tk-ms-block';
+    const tb = document.createElement('table'); tb.className = 'tk-table tk-ms';
+    const h1 = document.createElement('tr'); const h2 = document.createElement('tr');
+    const c0 = document.createElement('th'); c0.className = 'l ms-corner'; c0.textContent = 'WW'; h1.append(c0);
+    const c1 = document.createElement('th'); c1.className = 'l ms-day'; c1.textContent = r.label + ' · ' + r.period + (r.partial ? ' (ระหว่างวัน)' : ''); h2.append(c1);
+    MS_GROUPS.forEach(([g, cols, cls]) => {
+      const th = document.createElement('th'); th.colSpan = cols.length; th.className = 'ms-g ' + cls; th.textContent = g; h1.append(th);
+      cols.forEach(([k, lab]) => { const t = document.createElement('th'); t.className = 'ms-c ' + cls; t.textContent = lab; h2.append(t); });
+    });
+    const thead = document.createElement('thead'); thead.append(h1, h2); tb.append(thead);
+    const body = document.createElement('tbody');
+    const line = (name, f, fmt) => {
+      const tr = document.createElement('tr'); const n = document.createElement('td'); n.className = 'l ms-n'; n.textContent = name; tr.append(n);
+      MS_GROUPS.forEach(([, cols, cls]) => cols.forEach(([k]) => {
+        const v = r[f + k]; const td = document.createElement('td'); td.className = cls;
+        if (v == null) { td.textContent = '–'; td.classList.add('dim'); }
+        else if (fmt === 'pct') { td.textContent = d3.format('.1f')(v) + '%'; td.classList.add(msTone(v)); }
+        else if (fmt === 'wow') { td.textContent = (v >= 0 ? '▲ +' : '▼ ') + v + '%'; td.classList.add(v >= 0 ? 'tk-good' : 'tk-bad'); }
+        else { td.textContent = fN(v); if (fmt === 'b') td.classList.add('ms-b'); }
+        tr.append(td);
+      }));
+      body.append(tr);
+    };
+    line('Target', 't_'); line('Actual', 'a_', 'b'); line('%ACH', 'p_', 'pct'); line('Last Week', 'l_'); line('%WoW', 'w_', 'wow');
+    tb.append(body); wrap.append(tb); el.append(wrap);
+  });
+});
+document.querySelectorAll('#ms-capture').forEach((btn) => btn.addEventListener('click', async () => {
+  const d = dash.data('model_summary');
+  if (d.status !== 'ok') return;
+  const rows = d.data.filter((r) => r.has_data);
+  if (!rows.length) return;
+  try { await document.fonts.load('600 16px Sarabun'); } catch (e) { /* system font */ }
+  const cols = []; MS_GROUPS.forEach(([g, cs, cls]) => cs.forEach(([k, lab]) => cols.push({ k, lab, g, cls })));
+  const W0 = 150, CW = 92, RH = 30, PAD = 20, BH = RH * 7 + 16, HEAD = 80;
+  const TW = W0 + CW * cols.length, width = TW + PAD * 2, height = HEAD + BH * rows.length + PAD;
+  const s = 2, cv = document.createElement('canvas'); cv.width = width * s; cv.height = height * s;
+  const g = cv.getContext('2d'); g.scale(s, s);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, width, height);
+  const grad = g.createLinearGradient(0, 0, width, 0); grad.addColorStop(0, '#9a0019'); grad.addColorStop(.5, '#e4002b'); grad.addColorStop(1, '#ff4d5e');
+  g.fillStyle = grad; g.fillRect(0, 0, width, 62);
+  g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 22px Sarabun, sans-serif'; g.fillText('iPhone Dec Challenge — สรุปรายรุ่นรายวัน (WW)', PAD, 30);
+  g.font = '400 14px Sarabun, sans-serif'; g.fillText('Target รายรุ่น = เป้าวันแบ่งตามสัดส่วนยอดขายจริง 23 Nov–4 Dec', PAD, 52);
+  const BG = { g18: '#e8eef8', g17: '#ffffff', g15: '#ffffff', gsum: '#e8f0fb' };
+  const col = (v) => (v == null ? '#999' : v >= 80 ? '#1f7a4d' : v >= 60 ? '#a06b00' : '#c8102e');
+  let y = HEAD;
+  rows.forEach((r) => {
+    const cell = (x, yy, w, txt, opt = {}) => {
+      if (opt.bg) { g.fillStyle = opt.bg; g.fillRect(x, yy, w, RH); }
+      g.strokeStyle = '#ddd'; g.strokeRect(x, yy, w, RH);
+      g.fillStyle = opt.color || '#222'; g.font = (opt.bold ? '700 ' : '400 ') + '14px Sarabun, sans-serif'; g.textAlign = 'center';
+      g.fillText(txt, x + w / 2, yy + 20);
+    };
+    cell(PAD, y, W0, 'WW', { bold: true, bg: '#f1f1f1' });
+    let x = PAD + W0;
+    MS_GROUPS.forEach(([gname, cs, cls]) => { cell(x, y, CW * cs.length, gname, { bold: true, bg: BG[cls], color: cls === 'gsum' ? '#2a5aa8' : '#222' }); x += CW * cs.length; });
+    y += RH;
+    cell(PAD, y, W0, r.label + (r.partial ? ' *' : ''), { bold: true, bg: '#f1f1f1' });
+    cols.forEach((c, i) => cell(PAD + W0 + CW * i, y, CW, c.lab, { bg: BG[c.cls] }));
+    y += RH;
+    [['Target', 't_'], ['Actual', 'a_'], ['%ACH', 'p_'], ['Last Week', 'l_'], ['%WoW', 'w_']].forEach(([name, f]) => {
+      cell(PAD, y, W0, name, { bold: true });
+      cols.forEach((c, i) => {
+        const v = r[f + c.k];
+        let t = v == null ? '–' : fN(v), color = '#333', bold = f === 'a_';
+        if (v != null && f === 'p_') { t = d3.format('.1f')(v) + '%'; color = col(v); }
+        if (v != null && f === 'w_') { t = (v >= 0 ? '▲ +' : '▼ ') + v + '%'; color = v >= 0 ? '#1f7a4d' : '#c8102e'; }
+        cell(PAD + W0 + CW * i, y, CW, t, { color, bold, bg: c.cls === 'gsum' ? '#f5f8fd' : null });
+      });
+      y += RH;
+    });
+    y += 16;
+  });
+  cv.toBlob((blob) => showShot(blob, 'Model_Summary.png'), 'image/png');
+}));
