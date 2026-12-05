@@ -50,8 +50,12 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 .tk-days { border-top: 1px dashed var(--color-border-line); padding-top: 4px; color: var(--color-fg); }
 .tk > #header, .tk > #kpis, .tk > #incentive { order: -2; }
 .tk > #by-region { order: -1; }
-.tk > #line-text { order: -1; }
-.tk-line { margin: 0; white-space: pre-wrap; font-family: 'Sarabun', sans-serif; font-size: var(--tk-body); line-height: 1.6; background: #fff7f8; border: 1px solid #ffd0d6; border-radius: 12px; padding: 14px 18px; max-height: 520px; overflow: auto; user-select: text; }
+.tk-linebox { position: fixed; top: 14px; right: 14px; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; }
+.tk-linebox > summary { list-style: none; cursor: pointer; font-family: 'Sarabun', sans-serif; font-size: var(--tk-body); font-weight: 700; color: #fff; background: #06c755; padding: 10px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); border: 2px solid #fff; user-select: none; }
+.tk-linebox > summary::-webkit-details-marker { display: none; }
+.tk-linebox[open] > summary { background: #04a646; }
+.tk-linepanel { margin-top: 8px; width: min(440px, calc(100vw - 28px)); background: #fff; border: 1px solid #e2e2e2; border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.22); padding: 14px 16px; }
+.tk-line { margin: 0; white-space: pre-wrap; font-family: 'Sarabun', sans-serif; font-size: var(--tk-cap); line-height: 1.55; background: #f4fbf6; border: 1px solid #c9ecd6; border-radius: 12px; padding: 12px 14px; max-height: min(60vh, 520px); overflow: auto; user-select: text; color: #1f1f1f; }
 .tk > #hourly { order: 1; }
 .tk > #by-model { order: 2; }
 .tk > #notes { order: 3; }
@@ -263,16 +267,18 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
     </div>
   </section>
 
-  <section class="tk-card" id="line-text">
-    <h2 class="tk-h2">💬 Text for LINE</h2>
-    <p class="tk-note">สรุปของวันที่เลือกและสะสมช่วงของหน้านี้ (ภาพรวม / Weekend / Weekday) กดคัดลอกแล้ววางใน LINE ได้เลย</p>
-    <div class="tk-filters">
-      <button class="tk-btn" type="button" id="line-copy">📋 คัดลอกข้อความ</button>
-      <p class="tk-msg ok tk-small" id="line-msg-ok" hidden>คัดลอกแล้ว</p>
-      <p class="tk-msg bad tk-small" id="line-msg-bad" hidden>คัดลอกอัตโนมัติไม่ได้ ให้ลากเลือกข้อความด้านล่างแล้วคัดลอกเอง</p>
+  <details class="tk-linebox" id="line-text">
+    <summary>💬 Text for LINE</summary>
+    <div class="tk-linepanel">
+      <p class="tk-note">สรุปของวันที่เลือกและสะสมช่วงของหน้านี้ (ภาพรวม / Weekend / Weekday) กดคัดลอกแล้ววางใน LINE ได้เลย</p>
+      <div class="tk-filters">
+        <button class="tk-btn" type="button" id="line-copy">📋 คัดลอกข้อความ</button>
+        <p class="tk-msg ok tk-small" id="line-msg-ok" hidden>คัดลอกแล้ว</p>
+        <p class="tk-msg bad tk-small" id="line-msg-bad" hidden>คัดลอกอัตโนมัติไม่ได้ ให้ลากเลือกข้อความด้านล่างแล้วคัดลอกเอง</p>
+      </div>
+      <pre class="tk-line" data-draw="line-text"></pre>
     </div>
-    <pre class="tk-line" data-draw="line-text"></pre>
-  </section>
+  </details>
 
   <section class="tk-card" id="by-region">
     <h2 class="tk-h2">By Region</h2>
