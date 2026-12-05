@@ -417,3 +417,24 @@ dash.draw('shop-rows', (tb) => {
     tb.append(tr);
   });
 });
+
+// ---- Text for LINE ----
+dash.draw('line-text', (el) => {
+  const d = dash.data('line_text');
+  if (d.status !== 'ok' || !d.data[0]) { el.textContent = d.status === 'error' ? 'สร้างข้อความไม่สำเร็จ' : '—'; return; }
+  el.textContent = d.data[0].text;
+});
+document.querySelectorAll('#line-copy').forEach((btn) => btn.addEventListener('click', async () => {
+  const d = dash.data('line_text');
+  if (d.status !== 'ok' || !d.data[0]) return;
+  const text = d.data[0].text;
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    ta.remove();
+  }
+  document.querySelectorAll('#line-msg-ok').forEach((m) => { m.hidden = !ok; });
+  document.querySelectorAll('#line-msg-bad').forEach((m) => { m.hidden = ok; });
+}));

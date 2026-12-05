@@ -303,3 +303,43 @@ dash.calc('shop_day', {
     }).sort((a, b) => b.actual - a.actual || b.target_day - a.target_day);
   }
 });
+
+dash.calc('line_text', {
+  inputs: ['area_day', 'region_day', 'kpi', 'kpi3', 'model_day', 'model_challenge', 'incentive'],
+  title: 'ข้อความสำหรับส่ง LINE',
+  description: 'สรุปวันที่เลือกและสะสมช่วงของหน้าที่เลือกเป็นข้อความพร้อมคัดลอกไปวางใน LINE',
+  fn: (area_day, region_day, kpi, kpi3, model_day, model_challenge, incentive) => {
+    const n = (v) => (v < 0 ? '-' : '') + d3.format(',')(Math.abs(v || 0)), pc = (v) => (v == null ? '–' : d3.format('.1f')(v) + '%');
+    const sg = (v) => (v > 0 ? '+' : '') + n(v);
+    const k = kpi[0] || {}, s = kpi3[0] || {}, L = s.p_label || '5–11';
+    const tot = area_day.find((r) => r.area === 'TOTAL') || {};
+    const areas = area_day.filter((r) => r.area !== 'TOTAL');
+    const regs = region_day.filter((r) => r.region !== 'TOTAL').sort((a, b) => (b.ach_day || 0) - (a.ach_day || 0));
+    const out = [];
+    out.push('📱 iPhone Dec Challenge — ' + k.day_label);
+    out.push('Data as of ' + String(k.asof_label || '').slice(6) + ' น. · ' + (s.p_name || ''));
+    out.push('');
+    out.push('🎯 Target ' + n(tot.target_day) + ' · Actual ' + n(tot.actual) + ' (iPhone 18 ' + n(tot.iph18) + ' · N- ' + n(tot.iphN) + ')');
+    out.push('%ACH Day ' + pc(tot.ach_day) + ' · %ACH Pace ' + pc(tot.ach_pace));
+    out.push('Remaining ' + sg(tot.gap));
+    out.push('');
+    out.push('🏁 สะสม ' + L + ' Dec');
+    out.push('Target ' + n(s.target_3d) + ' · Actual ' + n(s.actual) + ' = ' + pc(s.ach_3d) + ' (Pace ' + pc(s.ach_pace) + ')');
+    out.push('Remaining ' + sg(s.remaining) + (s.need_per_day ? ' · ต้องขายเฉลี่ย ' + n(s.need_per_day) + '/วัน' : ''));
+    const inc = incentive.find((r) => r.day === 'TOTAL');
+    if (inc) out.push('💰 Incentive สะสม ' + n(inc.pay) + ' บาท');
+    out.push('');
+    out.push('📍 Region (วันนี้)');
+    regs.forEach((r) => out.push(r.region + ': ' + n(r.actual) + ' / ' + n(r.target_day) + ' = ' + pc(r.ach_day)));
+    out.push('');
+    out.push('▲ TOP 3 (%ACH ' + L + ')');
+    areas.slice(0, 3).forEach((r) => out.push(r.rank + '. ' + r.area + ' ' + n(r.actual_3d) + '/' + n(r.target_3d) + ' = ' + pc(r.ach_3d)));
+    out.push('');
+    out.push('▼ BOTTOM 3 (%ACH ' + L + ')');
+    areas.slice(-3).reverse().forEach((r) => out.push(r.rank + '. ' + r.area + ' ' + n(r.actual_3d) + '/' + n(r.target_3d) + ' = ' + pc(r.ach_3d)));
+    out.push('');
+    out.push('📦 By Model (Actual วันนี้ · สะสม ' + L + ')');
+    model_day.forEach((m, i) => out.push(m.model + ': ' + n(m.actual) + ' · ' + n((model_challenge[i] || {}).actual)));
+    return [{ text: out.join('\n') }];
+  }
+});
