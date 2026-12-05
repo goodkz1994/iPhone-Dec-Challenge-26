@@ -300,7 +300,7 @@ dash.calc('shop_day', {
       const T7 = (tWE.get(k) || 0) * nWE + (tWD.get(k) || 0) * nWD, a7 = ch.get(k) || 0;
       const actual = v[0] + v[1];
       return { shop: s.shop, shop_code: k, area: s.area, region_group: s.region_group, type_shop: s.type_shop, target_day: T, actual, iph18: v[0], iphN: v[1], ach: T > 0 ? TK.r1(actual / T * 100) : null, gap: actual - T, target_3d: T7, actual_3d: a7, ach_3d: T7 > 0 ? TK.r1(a7 / T7 * 100) : null, gap_3d: a7 - T7 };
-    }).sort((a, b) => b.actual - a.actual || b.target_day - a.target_day);
+    }).sort((a, b) => (b.ach_3d ?? -1) - (a.ach_3d ?? -1) || b.actual_3d - a.actual_3d || b.target_3d - a.target_3d);   // %ACH of the page's period, high to low; shops without a target last
   }
 });
 
