@@ -476,6 +476,16 @@ document.querySelectorAll('#shot-save').forEach((b) => b.addEventListener('click
 // ---- สรุปรายรุ่นรายวัน (DSRO layout) ----
 const MS_GROUPS = [['18 Series', [['18P', 'Pro'], ['18PM', 'ProMax'], ['DUO', 'Duo']], 'g18'], ['17 Series', [['17', 'Normal'], ['AIR', 'Air'], ['17P', 'Pro'], ['17PM', 'ProMax']], 'g17'], ['15', [['OTH', '15 / N-']], 'g15'], ['Summary', [['T18', 'Total 18'], ['TN', 'Total N-'], ['TOT', 'Total']], 'gsum']];
 const msTone = (v) => (v == null ? '' : v >= 80 ? 'tk-good' : v >= 60 ? 'tk-mid-c' : 'tk-bad');
+// One day's table as CSV (opens in Excel; Thai text kept with a BOM)
+const msExport = async (r) => {
+  const cols = []; MS_GROUPS.forEach(([g, cs]) => cs.forEach(([k, lab]) => cols.push({ k, lab, g })));
+  const esc = (v) => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const val = (f, k) => { const v = r[f + k]; if (v == null) return ''; if (f === 'p_') return d3.format('.1f')(v) + '%'; if (f === 'w_') return (v >= 0 ? '+' : '') + v + '%'; return v; };
+  const lines = [['WW'].concat(cols.map((c) => c.g)), [r.label + ' ' + r.period].concat(cols.map((c) => c.lab))];
+  [['Target', 't_'], ['Actual', 'a_'], ['%ACH', 'p_'], ['Last Week', 'l_'], ['%WoW', 'w_']].forEach(([n, f]) => lines.push([n].concat(cols.map((c) => val(f, c.k)))));
+  const data = '\ufeff' + lines.map((l) => l.map(esc).join(',')).join('\n');
+  try { const dl = await claude.use('downloads'); if (dl) await dl.save({ filename: 'Model_Summary_' + r.date + '.csv', data }); } catch (e) { /* the viewer declined or saving is unavailable */ }
+};
 dash.draw('model-summary', (el) => {
   const d = dash.data('model_summary');
   el.replaceChildren();
@@ -507,7 +517,12 @@ dash.draw('model-summary', (el) => {
       body.append(tr);
     };
     line('Target', 't_'); line('Actual', 'a_', 'b'); line('%ACH', 'p_', 'pct'); line('Last Week', 'l_'); line('%WoW', 'w_', 'wow');
-    tb.append(body); wrap.append(tb); el.append(wrap);
+    tb.append(body);
+    const bar = document.createElement('div'); bar.className = 'tk-ms-bar';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tk-btn tk-btn-sm'; btn.textContent = '⬇ Export ' + r.label;
+    btn.addEventListener('click', () => msExport(r));
+    bar.append(btn);
+    wrap.append(bar, tb); el.append(wrap);
   });
 });
 document.querySelectorAll('#ms-capture').forEach((btn) => btn.addEventListener('click', async () => {
