@@ -8,9 +8,10 @@ const setTabs = () => {
   const am = dash.data('area_model');
   const latest = am.status === 'ok' ? am.data.reduce((m, r) => (r.date > m ? r.date : m), '') : '';
   const day = !p || (latest && p > latest && !TK.CH_DAYS.includes(p)) ? latest : p;
-  const P = TK.P();
+  const P = TK.P(), page = (dash.params() || {}).period === 'ms' ? 'ms' : P.key;
+  document.querySelectorAll('.tk').forEach((e) => { e.dataset.page = page; });
   document.querySelectorAll('.tk-page').forEach((b) => {
-    const on = b.dataset.period === P.key;
+    const on = b.dataset.period === page;
     b.className = 'tk-page' + (on ? ' is-on' : '');
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
@@ -24,7 +25,9 @@ const setTabs = () => {
 document.querySelectorAll('.tk-tab').forEach((b) => b.addEventListener('click', () => { dash.setParams({ day: b.dataset.day }); }));
 dash.onData(setTabs);
 document.querySelectorAll('.tk-page').forEach((b) => b.addEventListener('click', () => {
-  const k = b.dataset.period, days = TK.PERIODS[k].days;
+  const k = b.dataset.period;
+  if (!TK.PERIODS[k]) { dash.setParams({ period: k }); setTabs(); return; }   // the model summary tab
+  const days = TK.PERIODS[k].days;
   const am = dash.data('area_model');
   const latest = am.status === 'ok' ? am.data.reduce((m, r) => (r.date > m ? r.date : m), '') : '';
   const cur = dash.params().day || latest;

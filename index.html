@@ -59,6 +59,8 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 .tk-shot-img { cursor: copy; max-width: 100%; max-height: 70vh; object-fit: contain; border: 1px solid #eee; border-radius: 8px; align-self: center; }
 .tk-shot-btns { display: flex; gap: 8px; justify-content: flex-end; }
 .tk > #model-summary { order: -1; }
+.tk:not([data-page="ms"]) > #model-summary { display: none; }
+.tk[data-page="ms"] > section:not(#model-summary), .tk[data-page="ms"] #day-tabs, .tk[data-page="ms"] > .tk-linebox { display: none; }
 .tk-ms-block { margin-bottom: var(--cds-gap-md); }
 .tk-ms th, .tk-ms td { text-align: center; }
 .tk-ms th.ms-g { font-size: var(--tk-body); font-weight: 700; }
@@ -190,6 +192,7 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
       <button class="tk-page" type="button" data-period="all">ภาพรวม 5–11 Dec<small>เป้า 3,510</small></button>
       <button class="tk-page" type="button" data-period="we">Weekend 5–7 Dec<small>เป้า 650/วัน</small></button>
       <button class="tk-page" type="button" data-period="wd">Weekday 8–11 Dec<small>เป้า 390/วัน</small></button>
+      <button class="tk-page" type="button" data-period="ms">📊 สรุปรายรุ่น<small>รายวัน 5–11 Dec</small></button>
     </div>
     <div class="tk-tabs" id="day-tabs" role="group" aria-label="เลือกวัน">
       <button class="tk-tab" type="button" data-day="2026-12-01">Tue 1 Dec</button>
