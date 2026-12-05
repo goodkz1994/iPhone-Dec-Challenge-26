@@ -55,7 +55,8 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 .tk-shot-card { background: #fff; border-radius: 16px; padding: 16px; max-width: min(1100px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 16px 40px rgba(0,0,0,.35); }
 .tk-shot-msg { margin: 0; font-weight: 600; color: #444; }
 .tk-shot-msg.ok { color: var(--color-ok); }
-.tk-shot-img { max-width: 100%; max-height: 70vh; object-fit: contain; border: 1px solid #eee; border-radius: 8px; align-self: center; }
+.tk-shot-msg.bad { color: var(--color-bad); }
+.tk-shot-img { cursor: copy; max-width: 100%; max-height: 70vh; object-fit: contain; border: 1px solid #eee; border-radius: 8px; align-self: center; }
 .tk-shot-btns { display: flex; gap: 8px; justify-content: flex-end; }
 .tk-linebox { position: fixed; top: 14px; right: 14px; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; }
 .tk-linebox > summary { list-style: none; cursor: pointer; font-family: 'Sarabun', sans-serif; font-size: var(--tk-body); font-weight: 700; color: #fff; background: #06c755; padding: 10px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); border: 2px solid #fff; user-select: none; }
@@ -276,8 +277,9 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 
   <div class="tk-shot" id="shot-box" hidden>
     <div class="tk-shot-card" role="dialog" aria-label="ภาพ Capture">
-      <p class="tk-shot-msg ok" id="shot-ok" hidden>✅ คัดลอกรูปแล้ว ไปวางใน LINE ได้เลย (Ctrl+V)</p>
-      <p class="tk-shot-msg" id="shot-manual" hidden>คลิกขวาที่รูป › คัดลอกรูปภาพ แล้ววางใน LINE (มือถือ: กดค้างที่รูป)</p>
+      <p class="tk-shot-msg">👆 คลิกที่รูปเพื่อคัดลอก แล้ววางใน LINE ได้ทันที (Ctrl+V)</p>
+      <p class="tk-shot-msg ok" id="shot-ok" hidden>✅ คัดลอกรูปแล้ว ไปวางใน LINE ได้เลย</p>
+      <p class="tk-shot-msg bad" id="shot-manual" hidden>เบราว์เซอร์ไม่ให้คัดลอกอัตโนมัติ: คลิกขวาที่รูป › คัดลอกรูปภาพ (มือถือ: กดค้างที่รูป)</p>
       <img class="tk-shot-img" id="shot-img" alt="ภาพ Capture ตาราง">
       <div class="tk-shot-btns">
         <button class="tk-btn" type="button" id="shot-save">💾 บันทึกเป็นไฟล์</button>

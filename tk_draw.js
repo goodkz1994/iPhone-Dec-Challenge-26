@@ -451,9 +451,17 @@ const showShot = async (blob, name) => {
   try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } catch (e) { copied = false; }
   document.querySelectorAll('#shot-img').forEach((img) => { img.src = SHOT.url; });
   document.querySelectorAll('#shot-ok').forEach((p) => { p.hidden = !copied; });
-  document.querySelectorAll('#shot-manual').forEach((p) => { p.hidden = copied; });
+  document.querySelectorAll('#shot-manual').forEach((p) => { p.hidden = true; });
   document.querySelectorAll('#shot-box').forEach((b) => { b.hidden = false; });
 };
+// Clicking the picture copies it (a click is a fresh user action, so the browser is more willing to allow it)
+document.querySelectorAll('#shot-img').forEach((img) => img.addEventListener('click', async () => {
+  if (!SHOT.blob) return;
+  let copied = false;
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': SHOT.blob })]); copied = true; } catch (e) { copied = false; }
+  document.querySelectorAll('#shot-ok').forEach((p) => { p.hidden = !copied; });
+  document.querySelectorAll('#shot-manual').forEach((p) => { p.hidden = copied; });
+}));
 document.querySelectorAll('#shot-close').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#shot-box').forEach((x) => { x.hidden = true; });
 }));
