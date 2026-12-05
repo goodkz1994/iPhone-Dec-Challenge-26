@@ -492,7 +492,8 @@ dash.draw('model-summary', (el) => {
   if (d.status !== 'ok') { if (d.status === 'error') { const p = document.createElement('p'); p.className = 'tk-err'; p.textContent = 'โหลดตารางสรุปไม่สำเร็จ'; el.append(p); } return; }
   // show days that have data plus the next day only; later days appear as the challenge goes on
   const lastHas = d.data.filter((r) => r.has_data).reduce((m, r) => (r.date > m ? r.date : m), '2026-12-04');
-  d.data.filter((r) => r.date <= TK.addDays(lastHas, 1)).forEach((r) => {
+  const until = TK.addDays(lastHas, 1) > '2026-12-07' ? TK.addDays(lastHas, 1) : '2026-12-07';   // always the whole weekend 5–7
+  d.data.filter((r) => r.date <= until).forEach((r) => {
     const wrap = document.createElement('div'); wrap.className = 'tk-wrap tk-ms-block';
     const tb = document.createElement('table'); tb.className = 'tk-table tk-ms';
     const h1 = document.createElement('tr'); const h2 = document.createElement('tr');
