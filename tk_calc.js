@@ -5,6 +5,13 @@ window.TK = {
   // Game Plan: Weekend 5–7 Dec = 650/day, Weekday 8–11 Dec = 390/day; incentive 100 baht per unit above the day's WW target
   GOAL_WE: 650, GOAL_WD: 390, INCENTIVE: 100,
   CH_DAYS: ['2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'],
+  // Pages: all = Challenge 5–11, we = Weekend 5–7 (650/day), wd = Weekday 8–11 (390/day)
+  PERIODS: {
+    all: { days: ['2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'], label: '5–11', name: 'Challenge 5–11 Dec' },
+    we: { days: ['2026-12-05', '2026-12-06', '2026-12-07'], label: '5–7', name: 'Weekend 5–7 Dec · เป้า 650/วัน' },
+    wd: { days: ['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'], label: '8–11', name: 'Weekday 8–11 Dec · เป้า 390/วัน' }
+  },
+  P() { const k = (dash.params() || {}).period; return Object.assign({ key: TK.PERIODS[k] ? k : 'all' }, TK.PERIODS[k] || TK.PERIODS.all); },
   isWE(d) { return d >= '2026-12-05' && d <= '2026-12-07'; },
   goal(d) { return TK.isWE(d) ? TK.GOAL_WE : TK.GOAL_WD; },
   areaGoal(t, d) { return TK.isWE(d) ? +t.target_day : +t.target_wd; },
@@ -13,7 +20,7 @@ window.TK = {
   ctx(meta, areaModel, dayParam) {
     const latest = areaModel.reduce((m, r) => (r.date > m ? r.date : m), '');
     let day = dayParam || latest;
-    if (day > latest) day = latest;
+    if (day > latest && !TK.CH_DAYS.includes(day)) day = latest;   // a challenge day not reached yet shows as an empty day
     const asof = String((meta && meta.asof) || '');
     const h = Number(asof.slice(11, 13)), mi = Number(asof.slice(14, 16));
     const isLatest = day === latest;
@@ -55,6 +62,7 @@ dash.calc('area_day', {
   description: 'ของวันที่เลือก (เป้า 650 ช่วง Weekend 5–7 หรือ 390 ช่วง Weekday ตามวัน) และสะสมช่วง Challenge 5–11 Dec พร้อมแถว TOTAL',
   fn: (area_model, hourly, shop_daily, stock, targets, shops, meta) => {
     const c = TK.ctx(meta, area_model, dash.params().day);
+    const PD = TK.P().days;
     const ws = TK.weekStart(c.day), prevTo = TK.addDays(c.day, -8), prevFrom = TK.addDays(ws, -8);
     const sold = new Set(shop_daily.filter((r) => r.date === c.day && (+r.iph18 + +r.iphN) > 0).map((r) => String(r.shop_code)));
     const build = (area, region, T, T7) => {
@@ -72,7 +80,7 @@ dash.calc('area_day', {
       row.ach_pace = T ? TK.r1(row.actual / (T * c.frac) * 100) : null;
       row.gap = row.actual - T;
       row.target_3d = T7;
-      row.actual_3d = d3.sum(TK.CH_DAYS, (d) => TK.dayTotal(area_model, d, area));
+      row.actual_3d = d3.sum(PD, (d) => TK.dayTotal(area_model, d, area));
       row.ach_3d = T7 ? TK.r1(row.actual_3d / T7 * 100) : null;
       row.gap_3d = row.actual_3d - T7;
       row.wtd = TK.rangeTotal(area_model, hourly, area, ws, c.day, 99);
@@ -83,12 +91,12 @@ dash.calc('area_day', {
       row.stockN = d3.sum(st, (s) => +s.s_17PM + +s.s_17P + +s.s_17 + +s.s_AIR + +s.s_OTH);
       return row;
     };
-    const rows = targets.map((t) => build(t.area, t.region_group, TK.areaGoal(t, c.day), d3.sum(TK.CH_DAYS, (d) => TK.areaGoal(t, d))));
+    const rows = targets.map((t) => build(t.area, t.region_group, TK.areaGoal(t, c.day), d3.sum(PD, (d) => TK.areaGoal(t, d))));
     // Rank by Challenge progress 5–11 Dec: %ACH 5–11, then Actual 5–11, then today's %ACH as tie-break
     rows.sort((a, b) => b.ach_3d - a.ach_3d || b.actual_3d - a.actual_3d || b.ach_day - a.ach_day);
     rows.forEach((r, i) => { r.rank = i + 1; });
     // WW totals use the Game Plan goals (650 / 390 per day, 3,510 for 5–11 Dec); Area targets follow their own tables
-    const tot = build(null, '', TK.goal(c.day), d3.sum(TK.CH_DAYS, (d) => TK.goal(d)));
+    const tot = build(null, '', TK.goal(c.day), d3.sum(PD, (d) => TK.goal(d)));
     tot.rank = null;
     return [...rows, tot];
   }
@@ -122,7 +130,8 @@ dash.calc('incentive', {
   description: 'ยอดขายจริงของ WW ต่อวัน 5–11 Dec เทียบเป้าของวันนั้น ส่วนที่เกินจ่ายเครื่องละ 100 บาท เป็น Voucher Lotus’s วันที่ไม่ถึงเป้าไม่จ่าย',
   fn: (area_model, meta) => {
     const latest = area_model.reduce((m, r) => (r.date > m ? r.date : m), '');
-    const rows = TK.CH_DAYS.map((d) => {
+    const P = TK.P();
+    const rows = P.days.map((d) => {
       const dd = new Date(d + 'T00:00:00Z');
       const target = TK.goal(d), started = d <= latest;
       const actual = started ? TK.dayTotal(area_model, d) : null;
@@ -133,7 +142,7 @@ dash.calc('incentive', {
         status: !started ? 'ยังไม่ถึงวัน' : d === latest ? 'ระหว่างวัน' : diff > 0 ? 'จ่าย' : 'ขายไม่ถึง target'
       };
     });
-    const tot = { day: 'TOTAL', day_label: 'รวม 5–11 Dec', period: '', target: d3.sum(rows, (r) => r.target), actual: d3.sum(rows, (r) => r.actual || 0), incentive_unit: TK.INCENTIVE, pay: d3.sum(rows, (r) => r.pay), status: '' };
+    const tot = { day: 'TOTAL', day_label: 'รวม ' + P.label + ' Dec', period: '', target: d3.sum(rows, (r) => r.target), actual: d3.sum(rows, (r) => r.actual || 0), incentive_unit: TK.INCENTIVE, pay: d3.sum(rows, (r) => r.pay), status: '' };
     tot.diff = tot.actual - tot.target;
     return [...rows, tot];
   }
@@ -141,28 +150,30 @@ dash.calc('incentive', {
 
 dash.calc('kpi3', {
   inputs: ['area_day', 'area_model', 'meta', 'incentive'],
-  title: 'ตัวเลขสรุปช่วง Challenge 5–11 Dec',
-  description: 'ยอดสะสม 5–11 Dec เทียบเป้า 3,510 (Weekend 650×3 + Weekday 390×4) ความคืบหน้าตามเวลา Top BMA/UPC และ Incentive สะสม',
+  title: 'ตัวเลขสรุปของหน้าที่เลือก',
+  description: 'ยอดสะสมของช่วงที่เลือก (ภาพรวม 5–11 เป้า 3,510 · Weekend 5–7 เป้า 650×3 · Weekday 8–11 เป้า 390×4) ความคืบหน้าตามเวลา Top BMA/UPC และ Incentive สะสม',
   fn: (area_day, area_model, meta, incentive) => {
     const latest = area_model.reduce((m, r) => (r.date > m ? r.date : m), '');
     const c = TK.ctx(meta, area_model, latest);
     const sumOf = (days) => d3.sum(days, (d) => TK.dayTotal(area_model, d));
     const ser = (d, s) => d3.sum(area_model.filter((r) => r.date === d), (r) => (s === 18 ? +r.m_18PM + +r.m_18P + +r.m_DUO : +r.m_17PM + +r.m_17P + +r.m_17 + +r.m_AIR + +r.m_OTH));
+    const P = TK.P(), DAYS = P.days;
     const WE = TK.CH_DAYS.filter((d) => TK.isWE(d)), WD = TK.CH_DAYS.filter((d) => !TK.isWE(d));
-    const T = d3.sum(TK.CH_DAYS, (d) => TK.goal(d));
-    const actual = sumOf(TK.CH_DAYS);
-    const expected = d3.sum(TK.CH_DAYS, (d) => TK.goal(d) * TK.dayFrac(d, latest, c.frac));
-    const left = TK.CH_DAYS.filter((d) => d > latest).length + (TK.CH_DAYS.includes(latest) ? 1 - c.frac : 0);
+    const T = d3.sum(DAYS, (d) => TK.goal(d));
+    const actual = sumOf(DAYS);
+    const expected = d3.sum(DAYS, (d) => TK.goal(d) * TK.dayFrac(d, latest, c.frac));
+    const left = DAYS.filter((d) => d > latest).length + (DAYS.includes(latest) ? 1 - c.frac : 0);
     const areas = area_day.filter((r) => r.area !== 'TOTAL');
     const top = (g) => areas.filter((r) => (g === 'BMA' ? r.region_group === 'BMA' : r.region_group !== 'BMA')).sort((a, b) => b.ach_3d - a.ach_3d || b.actual_3d - a.actual_3d)[0] || {};
     const tb = top('BMA'), tu = top('UPC');
     const remaining = actual - T;
     const inc = incentive.find((r) => r.day === 'TOTAL') || {};
     return [{
-      target_3d: T, actual, iph18: d3.sum(TK.CH_DAYS, (d) => ser(d, 18)), iphN: d3.sum(TK.CH_DAYS, (d) => ser(d, 0)),
+      target_3d: T, actual, iph18: d3.sum(DAYS, (d) => ser(d, 18)), iphN: d3.sum(DAYS, (d) => ser(d, 0)),
+      p_key: P.key, p_label: P.label, p_name: P.name, p_days: DAYS.length,
       we_actual: sumOf(WE), we_target: d3.sum(WE, (d) => TK.goal(d)), wd_actual: sumOf(WD), wd_target: d3.sum(WD, (d) => TK.goal(d)),
       remaining, days_left: TK.r1(left), need_per_day: remaining < 0 && left > 0 ? Math.ceil(-remaining / left) : 0,
-      ach_3d: TK.r1(actual / T * 100), ach_pace: expected > 0 ? TK.r1(actual / expected * 100) : null, time_pct: TK.r1(d3.sum(TK.CH_DAYS, (d) => TK.dayFrac(d, latest, c.frac)) / TK.CH_DAYS.length * 100),
+      ach_3d: TK.r1(actual / T * 100), ach_pace: expected > 0 ? TK.r1(actual / expected * 100) : null, time_pct: TK.r1(d3.sum(DAYS, (d) => TK.dayFrac(d, latest, c.frac)) / DAYS.length * 100),
       voucher_baht: inc.pay || 0, voucher_units: (inc.pay || 0) / TK.INCENTIVE,
       top_bma: tb.area, top_bma_pct: tb.ach_3d, top_bma_actual: tb.actual_3d, top_bma_target: tb.target_3d,
       top_upc: tu.area, top_upc_pct: tu.ach_3d, top_upc_actual: tu.actual_3d, top_upc_target: tu.target_3d
@@ -225,7 +236,8 @@ dash.calc('model_challenge', {
   title: 'ยอดรายรุ่นรวมช่วง Challenge 5–11 Dec',
   description: 'Actual ต่อรุ่นรวม 5–11 Dec ทุก Area สัดส่วนจากยอดรวมช่วงนี้ และ Stock รวมทุก Area',
   fn: (area_model, stock) => {
-    const rows = area_model.filter((r) => TK.CH_DAYS.includes(r.date));
+    const PD = TK.P().days;
+    const rows = area_model.filter((r) => PD.includes(r.date));
     const sums = {};
     TK.MODELS.forEach((m) => { sums[m] = d3.sum(rows, (r) => +r['m_' + m] || 0); });
     const total = d3.sum(TK.MODELS, (m) => sums[m]);
@@ -275,12 +287,13 @@ dash.calc('shop_day', {
       TK.alloc(+t.target_day, list).forEach((x) => tWE.set(x.k, x.b));
       TK.alloc(+t.target_wd, list).forEach((x) => tWD.set(x.k, x.b));
     });
-    const nWE = TK.CH_DAYS.filter((d) => TK.isWE(d)).length, nWD = TK.CH_DAYS.length - nWE;
+    const PD = TK.P().days;
+    const nWE = PD.filter((d) => TK.isWE(d)).length, nWD = PD.length - nWE;
     const day = new Map(), ch = new Map();
     shop_daily.forEach((r) => {
       const k = String(r.shop_code), q = +r.iph18 + +r.iphN;
       if (r.date === c.day) day.set(k, [+r.iph18, +r.iphN]);
-      if (TK.CH_DAYS.includes(r.date)) ch.set(k, (ch.get(k) || 0) + q);
+      if (PD.includes(r.date)) ch.set(k, (ch.get(k) || 0) + q);
     });
     return shops.map((s) => {
       const k = String(s.shop_code), v = day.get(k) || [0, 0], T = tDay.get(k) || 0;

@@ -7,15 +7,32 @@ const setTabs = () => {
   const p = dash.params().day;
   const am = dash.data('area_model');
   const latest = am.status === 'ok' ? am.data.reduce((m, r) => (r.date > m ? r.date : m), '') : '';
-  const day = !p || (latest && p > latest) ? latest : p;
+  const day = !p || (latest && p > latest && !TK.CH_DAYS.includes(p)) ? latest : p;
+  const P = TK.P();
+  document.querySelectorAll('.tk-page').forEach((b) => {
+    const on = b.dataset.period === P.key;
+    b.className = 'tk-page' + (on ? ' is-on' : '');
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
   document.querySelectorAll('.tk-tab').forEach((b) => {
-    b.disabled = !!latest && b.dataset.day > latest;
+    b.hidden = P.key !== 'all' && !P.days.includes(b.dataset.day);
+    b.disabled = !!latest && b.dataset.day > latest && b.dataset.day !== day;
     b.className = 'tk-tab' + (b.dataset.day >= '2026-12-05' && b.dataset.day <= '2026-12-07' ? ' is-challenge' : b.dataset.day >= '2026-12-08' ? ' is-wd' : '') + (b.dataset.day === day ? ' is-on' : '');
     b.setAttribute('aria-pressed', b.dataset.day === day ? 'true' : 'false');
   });
 };
 document.querySelectorAll('.tk-tab').forEach((b) => b.addEventListener('click', () => { dash.setParams({ day: b.dataset.day }); }));
 dash.onData(setTabs);
+document.querySelectorAll('.tk-page').forEach((b) => b.addEventListener('click', () => {
+  const k = b.dataset.period, days = TK.PERIODS[k].days;
+  const am = dash.data('area_model');
+  const latest = am.status === 'ok' ? am.data.reduce((m, r) => (r.date > m ? r.date : m), '') : '';
+  const cur = dash.params().day || latest;
+  // keep the selected day if it belongs to the page, otherwise jump to the page's latest day with data (or its first day)
+  const day = k === 'all' || days.includes(cur) ? cur : (days.filter((d) => d <= latest).pop() || days[0]);
+  dash.setParams({ period: k, day });
+  setTabs();
+}));
 
 const redrawShops = () => dash.draw('shop-rows');
 document.querySelectorAll('#shop-type').forEach((el) => el.addEventListener('change', () => { TK.state.type = el.value; redrawShops(); }));
@@ -50,7 +67,7 @@ dash.draw('ring', (el) => {
   const pct = row ? Math.max(0, row.ach_3d || 0) : 0;
   const R = 52, C = 2 * Math.PI * R;
   const svg = d3.select(el).append('svg').attr('viewBox', '0 0 130 130').attr('width', '100%').attr('height', '100%')
-    .attr('role', 'img').attr('aria-label', 'ความคืบหน้าเป้า Challenge 5–11 Dec ' + fP(pct));
+    .attr('role', 'img').attr('aria-label', 'ความคืบหน้าเป้า ' + TK.P().label + ' Dec ' + fP(pct));
   const g = svg.append('defs').append('linearGradient').attr('id', 'tkring').attr('x1', 0).attr('y1', 0).attr('x2', 1).attr('y2', 1);
   g.append('stop').attr('offset', 0).attr('stop-color', '#ffffff');
   g.append('stop').attr('offset', 1).attr('stop-color', '#ffd0d6');
@@ -63,7 +80,7 @@ dash.draw('ring', (el) => {
   svg.append('text').attr('x', 65).attr('y', 62).attr('text-anchor', 'middle').attr('font-size', 24).attr('font-weight', 700).text(fP(row.ach_3d));
   svg.append('text').attr('x', 65).attr('y', 82).attr('text-anchor', 'middle').attr('font-size', 11).attr('opacity', .9)
     .text(fN(row.actual) + ' / ' + fN(row.target_3d));
-  svg.append('text').attr('x', 65).attr('y', 97).attr('text-anchor', 'middle').attr('font-size', 9).attr('opacity', .75).text('5–11 Dec');
+  svg.append('text').attr('x', 65).attr('y', 97).attr('text-anchor', 'middle').attr('font-size', 9).attr('opacity', .75).text(TK.P().label + ' Dec');
 });
 
 dash.draw('model-cards', (el) => {
@@ -215,9 +232,9 @@ const shopFiltered = () => {
   const st = TK.state, q = st.q.trim().toLowerCase();
   return d.data.filter((r) => (!st.area || r.area === st.area) && (!st.type || r.type_shop === st.type) && (!st.sale || r.actual === 0) && (!q || r.shop.toLowerCase().includes(q)));
 };
-const SHOP_COLS = [
+const shopCols = () => [
   ['shop', 'Shop'], ['area', 'Area'], ['type_shop', 'Type'], ['target_day', 'Target/วัน'], ['actual', 'Actual/วัน'], ['ach', '%ACH Day'], ['gap', 'GAP Day'],
-  ['target_3d', 'Target 5–11'], ['actual_3d', 'Actual 5–11'], ['ach_3d', '%ACH 5–11'], ['gap_3d', 'GAP 5–11']
+  ['target_3d', 'Target ' + TK.P().label], ['actual_3d', 'Actual ' + TK.P().label], ['ach_3d', '%ACH ' + TK.P().label], ['gap_3d', 'GAP ' + TK.P().label]
 ];
 const showMsg = (prefix, ok) => {
   document.querySelectorAll('#' + prefix + '-msg-ok').forEach((e) => { e.hidden = !ok; });
@@ -245,7 +262,7 @@ const canvasHead = (g, width, title, sub, PAD) => {
 document.querySelectorAll('#shop-export').forEach((btn) => btn.addEventListener('click', () => {
   const rows = shopFiltered(); if (!rows) return;
   const esc = (v) => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const lines = [SHOP_COLS.map((c) => esc(c[1])).join(',')].concat(rows.map((r) => SHOP_COLS.map((c) => esc(cellText(r, c[0]))).join(',')));
+  const lines = [shopCols().map((c) => esc(c[1])).join(',')].concat(rows.map((r) => shopCols().map((c) => esc(cellText(r, c[0]))).join(',')));
   saveFile('shop', 'By_Shop_' + dayTag() + '.csv', '﻿' + lines.join('\n'));
 }));
 
@@ -257,7 +274,7 @@ document.querySelectorAll('#shop-capture').forEach((btn) => btn.addEventListener
   const s = 2, cv = document.createElement('canvas'); cv.width = width * s; cv.height = height * s;
   const g = cv.getContext('2d'); g.scale(s, s);
   const st = TK.state;
-  canvasHead(g, width, 'iPhone Dec Challenge — By Shop', 'วันที่ ' + dayTag() + ' · ' + (st.area || 'ทุก Area') + ' · ' + (st.type || 'ทุก Type') + ' · ' + rows.length + ' ร้าน', PAD);
+  canvasHead(g, width, 'iPhone Dec Challenge — By Shop', 'วันที่ ' + dayTag() + ' · ' + TK.P().name + ' · ' + (st.area || 'ทุก Area') + ' · ' + (st.type || 'ทุก Type') + ' · ' + rows.length + ' ร้าน', PAD);
   let y = HEAD + PAD - 10;
   const drawRow = (vals, colors, bg, bold) => {
     let x = PAD;
@@ -273,10 +290,10 @@ document.querySelectorAll('#shop-capture').forEach((btn) => btn.addEventListener
     g.strokeStyle = '#eee'; g.beginPath(); g.moveTo(PAD, y + 10); g.lineTo(PAD + TW, y + 10); g.stroke();
     y += RH;
   };
-  drawRow(SHOP_COLS.map((c) => c[1]), SHOP_COLS.map(() => '#9a0019'), '#ffe3e6', true);
+  drawRow(shopCols().map((c) => c[1]), shopCols().map(() => '#9a0019'), '#ffe3e6', true);
   rows.forEach((r, i) => {
-    const vals = SHOP_COLS.map(([f]) => (/^(target|actual|gap)/.test(f) && r[f] != null ? fN(r[f]) : cellText(r, f) || '–'));
-    const colors = SHOP_COLS.map(([f]) => (f === 'ach' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? (r[f] >= 0 ? '#1f7a4d' : '#c8102e') : '#333'));
+    const vals = shopCols().map(([f]) => (/^(target|actual|gap)/.test(f) && r[f] != null ? fN(r[f]) : cellText(r, f) || '–'));
+    const colors = shopCols().map(([f]) => (f === 'ach' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? (r[f] >= 0 ? '#1f7a4d' : '#c8102e') : '#333'));
     drawRow(vals, colors, i % 2 ? '#fafafa' : null, false);
   });
   cv.toBlob((blob) => { if (blob) saveFile('shop', 'By_Shop_' + dayTag() + '.png', blob); else showMsg('shop', false); }, 'image/png');
@@ -288,14 +305,14 @@ document.querySelectorAll('#area-capture').forEach((btn) => btn.addEventListener
   try { await document.fonts.load('600 16px Sarabun'); } catch (e) { /* system font */ }
   const COLS = [['rank', 'Rank', 70], ['region_group', 'Region', 70], ['area', 'Area', 210], ['shops', 'Shops', 60], ['no_sale', 'No Sale', 70],
     ['target_day', 'Target/วัน', 85], ['actual', 'Actual/วัน', 85], ['ach_day', '%ACH Day', 85], ['gap', 'GAP Day', 75],
-    ['target_3d', 'Target 5–11', 95], ['actual_3d', 'Actual 5–11', 95], ['ach_3d', '%ACH 5–11', 95], ['gap_3d', 'GAP 5–11', 85],
+    ['target_3d', 'Target ' + TK.P().label, 95], ['actual_3d', 'Actual ' + TK.P().label, 95], ['ach_3d', '%ACH ' + TK.P().label, 95], ['gap_3d', 'GAP ' + TK.P().label, 85],
     ['stock18', 'Stock 18', 80], ['stockN', 'Stock N-', 80]];
   const rows = d.data, nA = rows.length - 1;
   const RH = 32, HEAD = 96, PAD = 20, TW = d3.sum(COLS, (c) => c[2]);
   const width = TW + PAD * 2, height = HEAD + RH * (rows.length + 1) + PAD * 2;
   const s = 2, cv = document.createElement('canvas'); cv.width = width * s; cv.height = height * s;
   const g = cv.getContext('2d'); g.scale(s, s);
-  canvasHead(g, width, 'iPhone Dec Challenge — By Area', 'วันที่ ' + dayTag() + ' · Rank ตาม %ACH 5–11 · 🥇🥈🥉 TOP 3 · 🔻 BOTTOM 3', PAD);
+  canvasHead(g, width, 'iPhone Dec Challenge — By Area', 'วันที่ ' + dayTag() + ' · ' + TK.P().name + ' · Rank ตาม %ACH ' + TK.P().label + ' · 🥇🥈🥉 TOP 3 · 🔻 BOTTOM 3', PAD);
   let y = HEAD + PAD - 10;
   const drawRow = (vals, colors, bg, bold, bar) => {
     if (bg) { g.fillStyle = bg; g.fillRect(PAD, y - 21, TW, RH); }

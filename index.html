@@ -61,6 +61,12 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 .tk-phones { width: 200px; height: auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,.35)); }
 .tk-ring { width: 130px; height: 130px; }
 .tk-ring text { fill: #fff; font-family: 'Sarabun', sans-serif; }
+.tk-pages { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.tk-page { font-family: 'Sarabun', sans-serif; font-size: var(--tk-body); font-weight: 700; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 8px 18px; border-radius: 14px; border: 2px solid rgba(255,255,255,.5); background: rgba(0,0,0,.18); color: #fff; cursor: pointer; line-height: 1.25; }
+.tk-page small { font-size: var(--tk-cap); font-weight: 400; opacity: .85; }
+.tk-page:hover { background: rgba(255,255,255,.18); }
+.tk-page.is-on { background: #fff; color: #c8102e; border-color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+.tk-tab[hidden] { display: none; }
 .tk-hero .tk-tabs { grid-column: 1 / -1; }
 .tk-hero .tk-tab { background-color: rgba(255,255,255,.12); border-color: rgba(255,255,255,.25); color: #fff; }
 .tk-hero .tk-tab.is-on { background-color: #fff; color: #c8102e; border-color: #fff; font-weight: 700; }
@@ -155,6 +161,11 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
         </g>
       </svg>
     </div>
+    <div class="tk-pages" id="page-tabs" role="group" aria-label="เลือกหน้า">
+      <button class="tk-page" type="button" data-period="all">ภาพรวม 5–11 Dec<small>เป้า 3,510</small></button>
+      <button class="tk-page" type="button" data-period="we">Weekend 5–7 Dec<small>เป้า 650/วัน</small></button>
+      <button class="tk-page" type="button" data-period="wd">Weekday 8–11 Dec<small>เป้า 390/วัน</small></button>
+    </div>
     <div class="tk-tabs" id="day-tabs" role="group" aria-label="เลือกวัน">
       <button class="tk-tab" type="button" data-day="2026-12-01">Tue 1 Dec</button>
       <button class="tk-tab" type="button" data-day="2026-12-02">Wed 2 Dec</button>
@@ -171,25 +182,25 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
   </header>
 
   <section id="kpis">
-    <p class="tk-label">สรุปช่วง Challenge 5–11 Dec (รวม 7 วัน)</p>
+    <p class="tk-label">สรุปช่วง Challenge <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span> Dec (รวม <span data-draw="num" data-source="kpi3" data-field="p_days" data-row="0" data-fmt="text">7</span> วัน)</p>
     <div class="tk-grid">
     <div class="tk-card" id="kpi-target">
-      <p class="tk-label">Target 5–11 Dec</p>
+      <p class="tk-label">Target <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span> Dec</p>
       <div class="tk-big" data-draw="num" data-source="kpi3" data-field="target_3d" data-row="0">—</div>
       <p class="tk-small">Unit · 650×3 (Weekend) + 390×4 (Weekday)</p>
     </div>
     <div class="tk-card" id="kpi-actual">
-      <p class="tk-label">Actual 5–11 Dec</p>
+      <p class="tk-label">Actual <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span> Dec</p>
       <div class="tk-big" data-draw="num" data-source="kpi3" data-field="actual" data-row="0">—</div>
       <p class="tk-small">iPhone 18 <span data-draw="num" data-source="kpi3" data-field="iph18" data-row="0">—</span> · N- <span data-draw="num" data-source="kpi3" data-field="iphN" data-row="0">—</span></p>
     </div>
     <div class="tk-card" id="kpi-top-bma">
-      <p class="tk-label">★ TOP BMA (5–11 Dec)</p>
+      <p class="tk-label">★ TOP BMA (<span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span> Dec)</p>
       <div class="tk-mid" data-draw="num" data-source="kpi3" data-field="top_bma" data-row="0" data-fmt="text">—</div>
       <p class="tk-small"><span data-draw="num" data-source="kpi3" data-field="top_bma_pct" data-row="0" data-fmt="pill">—</span> · <span data-draw="num" data-source="kpi3" data-field="top_bma_actual" data-row="0">—</span> / <span data-draw="num" data-source="kpi3" data-field="top_bma_target" data-row="0">—</span> Unit</p>
     </div>
     <div class="tk-card" id="kpi-top-upc">
-      <p class="tk-label">★ TOP UPC (5–11 Dec)</p>
+      <p class="tk-label">★ TOP UPC (<span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span> Dec)</p>
       <div class="tk-mid" data-draw="num" data-source="kpi3" data-field="top_upc" data-row="0" data-fmt="text">—</div>
       <p class="tk-small"><span data-draw="num" data-source="kpi3" data-field="top_upc_pct" data-row="0" data-fmt="pill">—</span> · <span data-draw="num" data-source="kpi3" data-field="top_upc_actual" data-row="0">—</span> / <span data-draw="num" data-source="kpi3" data-field="top_upc_target" data-row="0">—</span> Unit</p>
     </div>
@@ -199,9 +210,9 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
       <p class="tk-small">ต้องขายเฉลี่ย <span data-draw="num" data-source="kpi3" data-field="need_per_day" data-row="0">—</span> เครื่อง/วัน · เหลือ <span data-draw="num" data-source="kpi3" data-field="days_left" data-row="0" data-fmt="text">—</span> วัน</p>
     </div>
     <div class="tk-card" id="kpi-ach">
-      <p class="tk-label">%ACH 5–11 Dec · %ACH Pace</p>
+      <p class="tk-label">%ACH <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span> Dec · %ACH Pace</p>
       <div><span class="tk-big" data-draw="num" data-source="kpi3" data-field="ach_3d" data-row="0" data-fmt="pct-c">—</span> <span class="tk-small">สะสม</span> &nbsp; <span class="tk-big" data-draw="num" data-source="kpi3" data-field="ach_pace" data-row="0" data-fmt="pct-c">—</span> <span class="tk-small">Pace</span></div>
-      <p class="tk-small">เวลาผ่านไป <span data-draw="num" data-source="kpi3" data-field="time_pct" data-row="0" data-fmt="pct">—</span> ของ 7 วัน (เทียบเป้าที่ควรได้ถึงตอนนี้)</p>
+      <p class="tk-small">เวลาผ่านไป <span data-draw="num" data-source="kpi3" data-field="time_pct" data-row="0" data-fmt="pct">—</span> ของ <span data-draw="num" data-source="kpi3" data-field="p_days" data-row="0" data-fmt="text">7</span> วัน (เทียบเป้าที่ควรได้ถึงตอนนี้)</p>
     </div>
     <div class="tk-card" id="kpi-split">
       <p class="tk-label">Weekend · Weekday</p>
@@ -222,13 +233,13 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
     <p class="tk-note">ยอดขายรายรุ่นของวันที่เลือก · % = สัดส่วนของยอดรวม · Stock ณ เวลาที่ดึงข้อมูล</p>
     <p class="tk-label">ยอดขายรายวัน · ตัวเลขใหญ่ = วัน <span data-draw="num" data-source="kpi" data-field="day_label" data-row="0" data-fmt="text">—</span> · บรรทัดล่าง = ยอดรวม Weekend (5–7 Dec) · Weekday (8–11 Dec)</p>
     <div class="tk-models" data-draw="model-cards" data-source="model_day"></div>
-    <p class="tk-label" style="margin-top: var(--cds-gap-md)">ยอดรวมช่วง Challenge 5–11 Dec (รวม 7 วัน)</p>
+    <p class="tk-label" style="margin-top: var(--cds-gap-md)">ยอดรวมช่วง Challenge <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span> Dec (รวม <span data-draw="num" data-source="kpi3" data-field="p_days" data-row="0" data-fmt="text">7</span> วัน)</p>
     <div class="tk-models" data-draw="model-cards" data-source="model_challenge"></div>
   </section>
 
   <section class="tk-card" id="top-bottom">
     <h2 class="tk-h2">TOP 3 / BOTTOM 3</h2>
-    <p class="tk-note">by Area · %ACH 5–11 (Actual 5–11 / Target 5–11) · สะสมช่วง Challenge</p>
+    <p class="tk-note">by Area · %ACH <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span> (Actual ÷ Target ของช่วงที่เลือก) · สะสมช่วง Challenge</p>
     <div class="tk-tb">
       <div><p class="tk-label tk-good">▲ TOP 3</p><ul class="tk-list" data-draw="top3"></ul></div>
       <div><p class="tk-label tk-bad">▼ BOTTOM 3</p><ul class="tk-list" data-draw="bottom3"></ul></div>
@@ -252,13 +263,13 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 
   <section class="tk-card" id="by-region">
     <h2 class="tk-h2">By Region</h2>
-    <p class="tk-note">รวมทุก Area ใน Region · ตัวเลขรายวัน = วันที่เลือก · 5–11 = สะสมช่วง Challenge 5–11 Dec (Weekend + Weekday)</p>
+    <p class="tk-note">รวมทุก Area ใน Region · ตัวเลขรายวัน = วันที่เลือก · <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span> = สะสมช่วงที่เลือก (Weekend + Weekday)</p>
     <div class="tk-wrap">
       <table class="tk-table">
         <thead><tr>
           <th class="l">Region</th><th class="grp">Areas</th><th>Shops</th><th>No Sale</th>
           <th class="grp g-day">Target/วัน</th><th class="g-day">Actual/วัน</th><th class="g-day">%ACH Day</th><th class="g-day">GAP Day</th>
-          <th class="grp g-3d">Target 5–11</th><th class="g-3d">Actual 5–11</th><th class="g-3d">%ACH 5–11</th><th class="g-3d">GAP 5–11</th>
+          <th class="grp g-3d">Target <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span></th><th class="g-3d">Actual <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span></th><th class="g-3d">%ACH <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span></th><th class="g-3d">GAP <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span></th>
           <th class="grp g-stk">Stock 18</th><th class="g-stk">Stock N-</th>
         </tr></thead>
         <tbody data-draw="region-rows"></tbody>
@@ -268,7 +279,7 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 
   <section class="tk-card" id="by-area">
     <h2 class="tk-h2">By Area</h2>
-    <p class="tk-note">15 Area · Rank ตาม %ACH 5–11 (Actual 5–11 ÷ Target 5–11) · 🥇🥈🥉 = TOP 3 · 🔻 = BOTTOM 3 · 5–11 = สะสมช่วง Challenge 5–11 Dec (Weekend + Weekday)</p>
+    <p class="tk-note">15 Area · Rank ตาม %ACH <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span> (Actual ÷ Target ของช่วงที่เลือก) · 🥇🥈🥉 = TOP 3 · 🔻 = BOTTOM 3 · <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span> = สะสมช่วงที่เลือก (Weekend + Weekday)</p>
     <div class="tk-filters">
       <button class="tk-btn" type="button" id="area-capture">📷 Capture By Area</button>
       <span class="tk-small tk-msg ok" id="area-msg-ok" hidden>บันทึกไฟล์แล้ว</span>
@@ -279,7 +290,7 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
         <thead><tr>
           <th>Rank</th><th class="l">Region</th><th class="l">Area</th><th class="grp">Shops</th><th>No Sale</th>
           <th class="grp g-day">Target/วัน</th><th class="g-day">Actual/วัน</th><th class="g-day">%ACH Day</th><th class="g-day">GAP Day</th>
-          <th class="grp g-3d">Target 5–11</th><th class="g-3d">Actual 5–11</th><th class="g-3d">%ACH 5–11</th><th class="g-3d">GAP 5–11</th>
+          <th class="grp g-3d">Target <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span></th><th class="g-3d">Actual <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span></th><th class="g-3d">%ACH <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span></th><th class="g-3d">GAP <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span></th>
           <th class="grp g-stk">Stock 18</th><th class="g-stk">Stock N-</th>
         </tr></thead>
         <tbody data-draw="area-rows"></tbody>
@@ -327,7 +338,7 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
         <thead><tr>
           <th class="l">Shop</th><th class="l">Area</th><th class="l">Type</th>
           <th class="grp g-day">Target/วัน</th><th class="g-day">Actual/วัน</th><th class="g-day">%ACH Day</th><th class="g-day">GAP Day</th>
-          <th class="grp g-3d">Target 5–11</th><th class="g-3d">Actual 5–11</th><th class="g-3d">%ACH 5–11</th><th class="g-3d">GAP 5–11</th>
+          <th class="grp g-3d">Target <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span></th><th class="g-3d">Actual <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span></th><th class="g-3d">%ACH <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span></th><th class="g-3d">GAP <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">5–11</span></th>
         </tr></thead>
         <tbody data-draw="shop-rows"></tbody>
       </table>
