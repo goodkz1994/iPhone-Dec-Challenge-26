@@ -296,7 +296,7 @@ document.querySelectorAll('#shop-capture').forEach((btn) => btn.addEventListener
     const colors = shopCols().map(([f]) => (f === 'ach' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? (r[f] >= 0 ? '#1f7a4d' : '#c8102e') : '#333'));
     drawRow(vals, colors, i % 2 ? '#fafafa' : null, false);
   });
-  cv.toBlob((blob) => { if (blob) saveFile('shop', 'By_Shop_' + dayTag() + '.png', blob); else showMsg('shop', false); }, 'image/png');
+  cv.toBlob((blob) => showShot(blob, 'By_Shop_' + dayTag() + '.png'), 'image/png');
 }));
 
 document.querySelectorAll('#area-capture').forEach((btn) => btn.addEventListener('click', async () => {
@@ -342,7 +342,7 @@ document.querySelectorAll('#area-capture').forEach((btn) => btn.addEventListener
     const colors = COLS.map(([f]) => (f === 'ach_day' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? (r[f] >= 0 ? '#1f7a4d' : '#c8102e') : f === 'no_sale' && r.no_sale ? '#c8102e' : f === 'region_group' ? '#888' : '#222'));
     drawRow(vals, colors, tot ? '#f3f3f3' : isTop ? '#e6f4ec' : isBot ? '#fde8ea' : null, tot, isTop ? '#2e9e6b' : isBot ? '#e4002b' : null);
   });
-  cv.toBlob((blob) => { if (blob) saveFile('area', 'By_Area_' + dayTag() + '.png', blob); else showMsg('area', false); }, 'image/png');
+  cv.toBlob((blob) => showShot(blob, 'By_Area_' + dayTag() + '.png'), 'image/png');
 }));
 
 dash.draw('trend-chart', (el) => {
@@ -438,4 +438,27 @@ document.querySelectorAll('#line-copy').forEach((btn) => btn.addEventListener('c
   }
   document.querySelectorAll('#line-msg-ok').forEach((m) => { m.hidden = !ok; });
   document.querySelectorAll('#line-msg-bad').forEach((m) => { m.hidden = ok; });
+}));
+
+// ---- Capture as a picture: copy it to the clipboard and show it, so it can be pasted straight into LINE ----
+const SHOT = { blob: null, name: '', url: '' };
+const showShot = async (blob, name) => {
+  if (!blob) return;
+  SHOT.blob = blob; SHOT.name = name;
+  if (SHOT.url) URL.revokeObjectURL(SHOT.url);
+  SHOT.url = URL.createObjectURL(blob);
+  let copied = false;
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } catch (e) { copied = false; }
+  document.querySelectorAll('#shot-img').forEach((img) => { img.src = SHOT.url; });
+  document.querySelectorAll('#shot-ok').forEach((p) => { p.hidden = !copied; });
+  document.querySelectorAll('#shot-manual').forEach((p) => { p.hidden = copied; });
+  document.querySelectorAll('#shot-box').forEach((b) => { b.hidden = false; });
+};
+document.querySelectorAll('#shot-close').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#shot-box').forEach((x) => { x.hidden = true; });
+}));
+document.querySelectorAll('#shot-box').forEach((b) => b.addEventListener('click', (ev) => { if (ev.target === b) b.hidden = true; }));
+document.querySelectorAll('#shot-save').forEach((b) => b.addEventListener('click', async () => {
+  if (!SHOT.blob) return;
+  try { const dl = await claude.use('downloads'); if (dl) await dl.save({ filename: SHOT.name, data: SHOT.blob }); } catch (e) { /* the viewer declined or saving is unavailable */ }
 }));
