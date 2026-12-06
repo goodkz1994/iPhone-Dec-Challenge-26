@@ -316,7 +316,7 @@ dash.calc('line_text', {
     const sg = (v) => (v > 0 ? '+' : '') + n(v);
     const k = kpi[0] || {}, s = kpi3[0] || {}, L = s.p_label || '5–11';
     const tot = area_day.find((r) => r.area === 'TOTAL') || {};
-    const areas = area_day.filter((r) => r.area !== 'TOTAL').sort((a, b) => a.rank_p - b.rank_p).map((r) => Object.assign({}, r, { rank: r.rank_p }));
+    const areas = area_day.filter((r) => r.area !== 'TOTAL').sort((a, b) => a.rank - b.rank);   // ranked by the day's %ACH
     const regs = region_day.filter((r) => r.region !== 'TOTAL').sort((a, b) => (b.ach_day || 0) - (a.ach_day || 0));
     const out = [];
     out.push('📱 iPhone Dec Challenge — ' + k.day_label);
@@ -335,11 +335,11 @@ dash.calc('line_text', {
     out.push('📍 Region (วันนี้)');
     regs.forEach((r) => out.push(r.region + ': ' + n(r.actual) + ' / ' + n(r.target_day) + ' = ' + pc(r.ach_day)));
     out.push('');
-    out.push('▲ TOP 3 (%ACH ' + L + ')');
-    areas.slice(0, 3).forEach((r) => out.push(r.rank + '. ' + r.area + ' ' + n(r.actual_3d) + '/' + n(r.target_3d) + ' = ' + pc(r.ach_3d)));
+    out.push('▲ TOP 3 (%ACH Day)');
+    areas.slice(0, 3).forEach((r) => out.push(r.rank + '. ' + r.area + ' ' + n(r.actual) + '/' + n(r.target_day) + ' = ' + pc(r.ach_day)));
     out.push('');
-    out.push('▼ BOTTOM 3 (%ACH ' + L + ')');
-    areas.slice(-3).reverse().forEach((r) => out.push(r.rank + '. ' + r.area + ' ' + n(r.actual_3d) + '/' + n(r.target_3d) + ' = ' + pc(r.ach_3d)));
+    out.push('▼ BOTTOM 3 (%ACH Day)');
+    areas.slice(-3).reverse().forEach((r) => out.push(r.rank + '. ' + r.area + ' ' + n(r.actual) + '/' + n(r.target_day) + ' = ' + pc(r.ach_day)));
     out.push('');
     out.push('📦 By Model (Actual วันนี้ · สะสม ' + L + ')');
     model_day.forEach((m, i) => out.push(m.model + ': ' + n(m.actual) + ' · ' + n((model_challenge[i] || {}).actual)));
