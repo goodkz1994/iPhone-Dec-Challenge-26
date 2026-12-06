@@ -327,7 +327,7 @@ document.querySelectorAll('#area-capture').forEach((btn) => btn.addEventListener
   const width = TW + PAD * 2, height = HEAD + RH * (rows.length + 1) + PAD * 2;
   const s = 2, cv = document.createElement('canvas'); cv.width = width * s; cv.height = height * s;
   const g = cv.getContext('2d'); g.scale(s, s);
-  canvasHead(g, width, 'iPhone Dec Challenge — By Area', 'วันที่ ' + dayTag() + ' · ' + TK.P().name + ' · Rank ตาม ' + ((dash.params() || {}).rankby === 'p' ? '%ACH ' + TK.P().label : '%ACH Day') + ' · 🥇🥈🥉 TOP 3 · 🔻 BOTTOM 3', PAD);
+  canvasHead(g, width, 'iPhone Dec Challenge — By Area', 'วันที่ ' + dayTag() + ' · ' + TK.P().name + ' · Rank ตาม ' + ((dash.params() || {}).rankby === 'p' ? '%ACH รวม ' + TK.P().label + ' Dec' : '%ACH Day') + ' · 🥇🥈🥉 TOP 3 · 🔻 BOTTOM 3', PAD);
   let y = HEAD + PAD - 10;
   const drawRow = (vals, colors, bg, bold, bar) => {
     if (bg) { g.fillStyle = bg; g.fillRect(PAD, y - 21, TW, RH); }

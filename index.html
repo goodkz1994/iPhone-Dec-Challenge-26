@@ -78,6 +78,11 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 .tk-seg-b { font-family: 'Sarabun', sans-serif; font-size: var(--tk-cap); font-weight: 700; border: 0; background: #fff; color: #c8102e; padding: 6px 14px; cursor: pointer; }
 .tk-seg-b + .tk-seg-b { border-left: 2px solid #e4002b; }
 .tk-seg-b.is-on { background: #e4002b; color: #fff; }
+/* period name on the rank buttons follows the page tab */
+.tk-pl { display: none; }
+.tk:not(:has(.tk-page.is-on[data-period="we"])):not(:has(.tk-page.is-on[data-period="wd"])) .tk-pl-all,
+.tk:has(.tk-page.is-on[data-period="we"]) .tk-pl-we,
+.tk:has(.tk-page.is-on[data-period="wd"]) .tk-pl-wd { display: inline; }
 .tk-linebox { position: fixed; top: 14px; right: 14px; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; }
 .tk-linebox > summary { list-style: none; cursor: pointer; font-family: 'Sarabun', sans-serif; font-size: var(--tk-body); font-weight: 700; color: #fff; background: #06c755; padding: 10px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); border: 2px solid #fff; user-select: none; }
 .tk-linebox > summary::-webkit-details-marker { display: none; }
@@ -303,7 +308,7 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
     <p class="tk-note">by Area · เรียงตามปุ่ม Rank ที่เลือก (ปุ่มเดียวกับ By Area และ Text for LINE)</p>
     <div class="tk-seg" role="group" aria-label="เลือกวิธีจัด Rank">
       <button class="tk-seg-b" type="button" data-rankby="day">Rank ตาม %ACH Day</button>
-      <button class="tk-seg-b" type="button" data-rankby="p">Rank ตาม %ACH สะสมของช่วง</button>
+      <button class="tk-seg-b" type="button" data-rankby="p">Rank ตาม %ACH <span class="tk-pl tk-pl-all">รวม 5–11 Dec</span><span class="tk-pl tk-pl-we">รวม 5–7 Dec</span><span class="tk-pl tk-pl-wd">รวม 8–11 Dec</span></button>
     </div>
     <div class="tk-tb">
       <div><p class="tk-label tk-good">▲ TOP 3</p><ul class="tk-list" data-draw="top3"></ul></div>
@@ -345,7 +350,7 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
       <div class="tk-filters">
         <div class="tk-seg" role="group" aria-label="TOP 3 / BOTTOM 3 ในข้อความ เรียงตาม">
           <button class="tk-seg-b" type="button" data-rankby="day">%ACH Day</button>
-          <button class="tk-seg-b" type="button" data-rankby="p">%ACH สะสมของช่วง</button>
+          <button class="tk-seg-b" type="button" data-rankby="p">%ACH <span class="tk-pl tk-pl-all">รวม 5–11 Dec</span><span class="tk-pl tk-pl-we">รวม 5–7 Dec</span><span class="tk-pl tk-pl-wd">รวม 8–11 Dec</span></button>
         </div>
         <button class="tk-btn" type="button" id="line-copy">📋 คัดลอกข้อความ</button>
         <p class="tk-msg ok tk-small" id="line-msg-ok" hidden>คัดลอกแล้ว</p>
@@ -382,11 +387,11 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 
   <section class="tk-card" id="by-area">
     <h2 class="tk-h2">By Area</h2>
-    <p class="tk-note">15 Area · Rank ตามปุ่มที่เลือก (%ACH Day หรือ %ACH สะสมของช่วง) · 🥇🥈🥉 = TOP 3 · 🔻 = BOTTOM 3 · <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">—</span> = สะสมช่วงที่เลือก (Weekend + Weekday)</p>
+    <p class="tk-note">15 Area · Rank ตามปุ่มที่เลือก (%ACH Day หรือ %ACH รวมทั้งช่วง) · 🥇🥈🥉 = TOP 3 · 🔻 = BOTTOM 3 · <span data-draw="num" data-source="kpi3" data-field="p_label" data-row="0" data-fmt="text">—</span> = สะสมช่วงที่เลือก (Weekend + Weekday)</p>
     <div class="tk-filters">
       <div class="tk-seg" role="group" aria-label="เลือกวิธีจัด Rank">
         <button class="tk-seg-b" type="button" data-rankby="day">Rank ตาม %ACH Day</button>
-        <button class="tk-seg-b" type="button" data-rankby="p">Rank ตาม %ACH สะสมของช่วง</button>
+        <button class="tk-seg-b" type="button" data-rankby="p">Rank ตาม %ACH <span class="tk-pl tk-pl-all">รวม 5–11 Dec</span><span class="tk-pl tk-pl-we">รวม 5–7 Dec</span><span class="tk-pl tk-pl-wd">รวม 8–11 Dec</span></button>
       </div>
       <button class="tk-btn" type="button" id="area-capture">📷 Capture By Area</button>
       <span class="tk-small tk-msg ok" id="area-msg-ok" hidden>บันทึกไฟล์แล้ว</span>
