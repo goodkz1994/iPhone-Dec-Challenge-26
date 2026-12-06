@@ -113,7 +113,7 @@ const tbList = (el, which) => {
   const d = dash.data('area_day');
   el.replaceChildren();
   if (d.status !== 'ok') return;
-  const ranked = d.data.filter((r) => r.area !== 'TOTAL');
+  const ranked = d.data.filter((r) => r.area !== 'TOTAL').sort((a, b) => a.rank_p - b.rank_p).map((r) => ({ ...r, rank: r.rank_p }));
   const pick = which === 'top' ? ranked.slice(0, 3) : ranked.slice(-3).reverse();
   pick.forEach((r) => {
     const li = document.createElement('li');
@@ -314,7 +314,7 @@ document.querySelectorAll('#area-capture').forEach((btn) => btn.addEventListener
   const width = TW + PAD * 2, height = HEAD + RH * (rows.length + 1) + PAD * 2;
   const s = 2, cv = document.createElement('canvas'); cv.width = width * s; cv.height = height * s;
   const g = cv.getContext('2d'); g.scale(s, s);
-  canvasHead(g, width, 'iPhone Dec Challenge — By Area', 'วันที่ ' + dayTag() + ' · ' + TK.P().name + ' · Rank ตาม %ACH ' + TK.P().label + ' · 🥇🥈🥉 TOP 3 · 🔻 BOTTOM 3', PAD);
+  canvasHead(g, width, 'iPhone Dec Challenge — By Area', 'วันที่ ' + dayTag() + ' · ' + TK.P().name + ' · Rank ตาม %ACH Day · 🥇🥈🥉 TOP 3 · 🔻 BOTTOM 3', PAD);
   let y = HEAD + PAD - 10;
   const drawRow = (vals, colors, bg, bold, bar) => {
     if (bg) { g.fillStyle = bg; g.fillRect(PAD, y - 21, TW, RH); }
