@@ -98,6 +98,8 @@ dash.calc('area_day', {
     // By Area table: rank by the selected day's %ACH, then the day's Actual, then period %ACH
     rows.sort((a, b) => (b.ach_day || 0) - (a.ach_day || 0) || b.actual - a.actual || b.ach_3d - a.ach_3d);
     rows.forEach((r, i) => { r.rank = i + 1; });
+    // The viewer picks the ranking: %ACH Day (default) or %ACH of the page's period
+    if ((dash.params() || {}).rankby === 'p') { rows.sort((a, b) => a.rank_p - b.rank_p); rows.forEach((r) => { r.rank = r.rank_p; }); }
     // WW totals use the Game Plan goals (650 / 390 per day, 3,510 for 5–11 Dec); Area targets follow their own tables
     const tot = build(null, '', TK.goal(c.day), d3.sum(PD, (d) => TK.goal(d)));
     tot.rank = null;
@@ -335,11 +337,13 @@ dash.calc('line_text', {
     out.push('📍 Region (วันนี้)');
     regs.forEach((r) => out.push(r.region + ': ' + n(r.actual) + ' / ' + n(r.target_day) + ' = ' + pc(r.ach_day)));
     out.push('');
-    out.push('▲ TOP 3 (%ACH Day)');
-    areas.slice(0, 3).forEach((r) => out.push(r.rank + '. ' + r.area + ' ' + n(r.actual) + '/' + n(r.target_day) + ' = ' + pc(r.ach_day)));
+    const byP = (dash.params() || {}).rankby === 'p', RL = byP ? '%ACH ' + L : '%ACH Day';
+    const tbLine = (r) => r.rank + '. ' + r.area + ' ' + (byP ? n(r.actual_3d) + '/' + n(r.target_3d) + ' = ' + pc(r.ach_3d) : n(r.actual) + '/' + n(r.target_day) + ' = ' + pc(r.ach_day));
+    out.push('▲ TOP 3 (' + RL + ')');
+    areas.slice(0, 3).forEach((r) => out.push(tbLine(r)));
     out.push('');
-    out.push('▼ BOTTOM 3 (%ACH Day)');
-    areas.slice(-3).reverse().forEach((r) => out.push(r.rank + '. ' + r.area + ' ' + n(r.actual) + '/' + n(r.target_day) + ' = ' + pc(r.ach_day)));
+    out.push('▼ BOTTOM 3 (' + RL + ')');
+    areas.slice(-3).reverse().forEach((r) => out.push(tbLine(r)));
     out.push('');
     out.push('📦 By Model (Actual วันนี้ · สะสม ' + L + ')');
     model_day.forEach((m, i) => out.push(m.model + ': ' + n(m.actual) + ' · ' + n((model_challenge[i] || {}).actual)));

@@ -23,6 +23,17 @@ const setTabs = () => {
 };
 document.querySelectorAll('.tk-tab').forEach((b) => b.addEventListener('click', () => { dash.setParams({ day: b.dataset.day }); }));
 dash.onData(setTabs);
+// Rank toggle: %ACH Day or %ACH of the page's period (same choice for By Area, TOP 3 / BOTTOM 3 and Text for LINE)
+const syncRank = () => {
+  const mode = (dash.params() || {}).rankby === 'p' ? 'p' : 'day';
+  document.querySelectorAll('.tk-seg-b').forEach((b) => {
+    const on = b.dataset.rankby === mode;
+    b.className = 'tk-seg-b' + (on ? ' is-on' : '');
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+};
+dash.onData(syncRank);
+document.querySelectorAll('.tk-seg-b').forEach((b) => b.addEventListener('click', () => { dash.setParams({ rankby: b.dataset.rankby }); syncRank(); }));
 document.querySelectorAll('.tk-page').forEach((b) => b.addEventListener('click', () => {
   const k = b.dataset.period;
   if (!TK.PERIODS[k]) { dash.setParams({ period: k }); setTabs(); return; }   // the model summary tab
@@ -113,14 +124,16 @@ const tbList = (el, which) => {
   const d = dash.data('area_day');
   el.replaceChildren();
   if (d.status !== 'ok') return;
-  const ranked = d.data.filter((r) => r.area !== 'TOTAL').sort((a, b) => a.rank_p - b.rank_p).map((r) => ({ ...r, rank: r.rank_p }));
+  const byP = (dash.params() || {}).rankby === 'p';
+  const ranked = d.data.filter((r) => r.area !== 'TOTAL').sort((a, b) => a.rank - b.rank)
+    .map((r) => ({ ...r, av: byP ? r.ach_3d : r.ach_day, aa: byP ? r.actual_3d : r.actual, tt: byP ? r.target_3d : r.target_day }));
   const pick = which === 'top' ? ranked.slice(0, 3) : ranked.slice(-3).reverse();
   pick.forEach((r) => {
     const li = document.createElement('li');
-    const rk = document.createElement('span'); rk.className = 'tk-rank tk-pill ' + TK.tone(r.ach_3d); rk.textContent = String(r.rank);
+    const rk = document.createElement('span'); rk.className = 'tk-rank tk-pill ' + TK.tone(r.av); rk.textContent = String(r.rank);
     const n = document.createElement('span'); n.className = 'n'; n.textContent = r.area;
-    const p = document.createElement('span'); p.className = 'tk-pill ' + TK.tone(r.ach_3d); p.textContent = fP(r.ach_3d);
-    const v = document.createElement('span'); v.className = 'v'; v.textContent = fN(r.actual_3d) + ' / ' + fN(r.target_3d);
+    const p = document.createElement('span'); p.className = 'tk-pill ' + TK.tone(r.av); p.textContent = fP(r.av);
+    const v = document.createElement('span'); v.className = 'v'; v.textContent = fN(r.aa) + ' / ' + fN(r.tt);
     li.append(rk, n, p, v); el.append(li);
   });
 };
@@ -314,7 +327,7 @@ document.querySelectorAll('#area-capture').forEach((btn) => btn.addEventListener
   const width = TW + PAD * 2, height = HEAD + RH * (rows.length + 1) + PAD * 2;
   const s = 2, cv = document.createElement('canvas'); cv.width = width * s; cv.height = height * s;
   const g = cv.getContext('2d'); g.scale(s, s);
-  canvasHead(g, width, 'iPhone Dec Challenge — By Area', 'วันที่ ' + dayTag() + ' · ' + TK.P().name + ' · Rank ตาม %ACH Day · 🥇🥈🥉 TOP 3 · 🔻 BOTTOM 3', PAD);
+  canvasHead(g, width, 'iPhone Dec Challenge — By Area', 'วันที่ ' + dayTag() + ' · ' + TK.P().name + ' · Rank ตาม ' + ((dash.params() || {}).rankby === 'p' ? '%ACH ' + TK.P().label : '%ACH Day') + ' · 🥇🥈🥉 TOP 3 · 🔻 BOTTOM 3', PAD);
   let y = HEAD + PAD - 10;
   const drawRow = (vals, colors, bg, bold, bar) => {
     if (bg) { g.fillStyle = bg; g.fillRect(PAD, y - 21, TW, RH); }
