@@ -327,11 +327,13 @@ dash.calc('line_text', {
     out.push('🎯 Target ' + n(tot.target_day) + ' · Actual ' + n(tot.actual) + ' (iPhone 18 ' + n(tot.iph18) + ' · N- ' + n(tot.iphN) + ')');
     out.push('%ACH Day ' + pc(tot.ach_day));
     out.push('Remaining ' + sg(tot.gap));
-    out.push('');
-    out.push('🏁 สะสม ' + L + ' Dec');
-    out.push('Target ' + n(s.target_3d) + ' · Actual ' + n(s.actual) + ' = ' + pc(s.ach_3d));
-    out.push('Remaining ' + sg(s.remaining) + (s.need_per_day ? ' · ต้องขายเฉลี่ย ' + n(s.need_per_day) + '/วัน' : ''));
     const dayMode = (dash.params() || {}).rankby !== 'p';
+    if (!dayMode) {   // %ACH Day mode leaves out the period block
+      out.push('');
+      out.push('🏁 สะสม ' + L + ' Dec');
+      out.push('Target ' + n(s.target_3d) + ' · Actual ' + n(s.actual) + ' = ' + pc(s.ach_3d));
+      out.push('Remaining ' + sg(s.remaining) + (s.need_per_day ? ' · ต้องขายเฉลี่ย ' + n(s.need_per_day) + '/วัน' : ''));
+    }
     // %ACH Day mode: the selected day's incentive only; period mode: the running total
     const inc = incentive.find((r) => r.day === (dayMode ? k.day : 'TOTAL'));
     if (inc) out.push('💰 Incentive ' + (dayMode ? 'วันนี้ ' : 'สะสม ') + n(inc.pay || 0) + ' บาท');
