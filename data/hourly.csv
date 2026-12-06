@@ -2438,7 +2438,7 @@ date,area,series,hour,qty
 2026-12-06,BMA I - North West,iPhone 18,17,9
 2026-12-06,BMA I - North West,iPhone 18,18,9
 2026-12-06,BMA I - North West,iPhone 18,19,5
-2026-12-06,BMA I - North West,iPhone 18,20,5
+2026-12-06,BMA I - North West,iPhone 18,20,6
 2026-12-06,BMA I - North West,iPhone N-,10,1
 2026-12-06,BMA I - North West,iPhone N-,11,2
 2026-12-06,BMA I - North West,iPhone N-,12,3
@@ -2486,6 +2486,7 @@ date,area,series,hour,qty
 2026-12-06,BMA III - North East,iPhone N-,17,3
 2026-12-06,BMA III - North East,iPhone N-,18,4
 2026-12-06,BMA III - North East,iPhone N-,19,3
+2026-12-06,BMA III - North East,iPhone N-,20,1
 2026-12-06,BMA IV - South East,iPhone 18,10,2
 2026-12-06,BMA IV - South East,iPhone 18,11,5
 2026-12-06,BMA IV - South East,iPhone 18,12,7
@@ -2590,7 +2591,7 @@ date,area,series,hour,qty
 2026-12-06,UPC - Lower South,iPhone 18,17,4
 2026-12-06,UPC - Lower South,iPhone 18,18,1
 2026-12-06,UPC - Lower South,iPhone 18,19,1
-2026-12-06,UPC - Lower South,iPhone 18,20,1
+2026-12-06,UPC - Lower South,iPhone 18,20,2
 2026-12-06,UPC - Lower South,iPhone N-,12,1
 2026-12-06,UPC - Lower South,iPhone N-,14,3
 2026-12-06,UPC - Lower South,iPhone N-,16,1

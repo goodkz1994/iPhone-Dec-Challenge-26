@@ -1,7 +1,7 @@
 area,s_18PM,s_18P,s_DUO,s_17PM,s_17P,s_17,s_AIR,s_OTH
-BMA I - North West,454,233,55,68,3,98,18,64
+BMA I - North West,453,233,55,68,3,98,18,64
 BMA II - South West,311,174,49,31,1,66,14,36
-BMA III - North East,324,174,48,26,0,34,7,13
+BMA III - North East,324,174,48,25,0,34,7,13
 BMA IV - South East,355,142,51,46,2,78,15,36
 BMA V - Central,396,206,82,62,5,93,21,63
 UPC - Central,159,101,14,18,1,48,9,17
@@ -9,7 +9,7 @@ UPC - Central Northeast,171,129,11,22,19,100,16,21
 UPC - East,350,182,34,50,3,52,8,34
 UPC - Lower North,101,67,9,17,11,55,7,19
 UPC - Lower Northeast,263,195,22,62,24,184,35,42
-UPC - Lower South,96,55,10,18,3,18,3,19
+UPC - Lower South,96,54,10,18,3,18,3,19
 UPC - Upper North,250,159,22,38,9,72,20,30
 UPC - Upper Northeast,225,162,27,49,25,140,23,28
 UPC - Upper South,228,117,28,37,12,49,7,21
