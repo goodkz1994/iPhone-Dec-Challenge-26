@@ -338,8 +338,13 @@ dash.calc('line_text', {
     const inc = incentive.find((r) => r.day === (dayMode ? k.day : 'TOTAL'));
     if (inc) out.push('💰 Incentive ' + (dayMode ? 'วันนี้ ' : 'รวม ' + L + ' Dec ') + n(inc.pay || 0) + ' บาท');
     out.push('');
-    out.push('📍 Region (วันนี้)');
-    regs.forEach((r) => out.push(r.region + ': ' + n(r.actual) + ' / ' + n(r.target_day) + ' = ' + pc(r.ach_day)));
+    if (dayMode) {
+      out.push('📍 Region (วันนี้)');
+      regs.forEach((r) => out.push(r.region + ': ' + n(r.actual) + ' / ' + n(r.target_day) + ' = ' + pc(r.ach_day)));
+    } else {
+      out.push('📍 Region (รวม ' + L + ' Dec)');
+      [...regs].sort((a, b) => (b.ach_3d || 0) - (a.ach_3d || 0)).forEach((r) => out.push(r.region + ': ' + n(r.actual_3d) + ' / ' + n(r.target_3d) + ' = ' + pc(r.ach_3d)));
+    }
     out.push('');
     const byP = (dash.params() || {}).rankby === 'p', RL = byP ? '%ACH รวม ' + L + ' Dec' : '%ACH Day';
     const tbLine = (r) => r.rank + '. ' + r.area + ' ' + (byP ? n(r.actual_3d) + '/' + n(r.target_3d) + ' = ' + pc(r.ach_3d) : n(r.actual) + '/' + n(r.target_day) + ' = ' + pc(r.ach_day));
@@ -349,8 +354,8 @@ dash.calc('line_text', {
     out.push('▼ BOTTOM 3 (' + RL + ')');
     areas.slice(-3).reverse().forEach((r) => out.push(tbLine(r)));
     out.push('');
-    out.push(dayMode ? '📦 By Model (Actual วันนี้)' : '📦 By Model (Actual วันนี้ · รวม ' + L + ' Dec)');
-    model_day.forEach((m, i) => out.push(m.model + ': ' + n(m.actual) + (dayMode ? '' : ' · ' + n((model_challenge[i] || {}).actual))));
+    out.push(dayMode ? '📦 By Model (Actual วันนี้)' : '📦 By Model (Actual รวม ' + L + ' Dec)');
+    model_day.forEach((m) => out.push(m.model + ': ' + n(dayMode ? m.actual : (model_challenge.find((x) => x.model === m.model) || {}).actual)));
     return [{ text: out.join('\n') }];
   }
 });
