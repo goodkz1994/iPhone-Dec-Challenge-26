@@ -94,6 +94,9 @@ dash.calc('area_day', {
     const rows = targets.map((t) => build(t.area, t.region_group, TK.areaGoal(t, c.day), d3.sum(PD, (d) => TK.areaGoal(t, d))));
     // Rank by Challenge progress 5–11 Dec: %ACH 5–11, then Actual 5–11, then today's %ACH as tie-break
     rows.sort((a, b) => b.ach_3d - a.ach_3d || b.actual_3d - a.actual_3d || b.ach_day - a.ach_day);
+    rows.forEach((r, i) => { r.rank_p = i + 1; });   // period rank, used by TOP 3 / BOTTOM 3
+    // By Area table: rank by the selected day's %ACH, then the day's Actual, then period %ACH
+    rows.sort((a, b) => (b.ach_day || 0) - (a.ach_day || 0) || b.actual - a.actual || b.ach_3d - a.ach_3d);
     rows.forEach((r, i) => { r.rank = i + 1; });
     // WW totals use the Game Plan goals (650 / 390 per day, 3,510 for 5–11 Dec); Area targets follow their own tables
     const tot = build(null, '', TK.goal(c.day), d3.sum(PD, (d) => TK.goal(d)));
@@ -313,7 +316,7 @@ dash.calc('line_text', {
     const sg = (v) => (v > 0 ? '+' : '') + n(v);
     const k = kpi[0] || {}, s = kpi3[0] || {}, L = s.p_label || '5–11';
     const tot = area_day.find((r) => r.area === 'TOTAL') || {};
-    const areas = area_day.filter((r) => r.area !== 'TOTAL');
+    const areas = area_day.filter((r) => r.area !== 'TOTAL').sort((a, b) => a.rank_p - b.rank_p).map((r) => Object.assign({}, r, { rank: r.rank_p }));
     const regs = region_day.filter((r) => r.region !== 'TOTAL').sort((a, b) => (b.ach_day || 0) - (a.ach_day || 0));
     const out = [];
     out.push('📱 iPhone Dec Challenge — ' + k.day_label);
