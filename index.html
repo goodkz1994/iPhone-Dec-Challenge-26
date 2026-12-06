@@ -343,6 +343,10 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
     <div class="tk-linepanel">
       <p class="tk-note">สรุปของวันที่เลือกและสะสมช่วงของหน้านี้ (ภาพรวม / Weekend / Weekday) กดคัดลอกแล้ววางใน LINE ได้เลย</p>
       <div class="tk-filters">
+        <div class="tk-seg" role="group" aria-label="TOP 3 / BOTTOM 3 ในข้อความ เรียงตาม">
+          <button class="tk-seg-b" type="button" data-rankby="day">%ACH Day</button>
+          <button class="tk-seg-b" type="button" data-rankby="p">%ACH สะสมของช่วง</button>
+        </div>
         <button class="tk-btn" type="button" id="line-copy">📋 คัดลอกข้อความ</button>
         <p class="tk-msg ok tk-small" id="line-msg-ok" hidden>คัดลอกแล้ว</p>
         <p class="tk-msg bad tk-small" id="line-msg-bad" hidden>คัดลอกอัตโนมัติไม่ได้ ให้ลากเลือกข้อความด้านล่างแล้วคัดลอกเอง</p>
