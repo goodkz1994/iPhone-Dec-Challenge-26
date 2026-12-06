@@ -325,14 +325,16 @@ dash.calc('line_text', {
     out.push('Data as of ' + String(k.asof_label || '').slice(6) + ' น. · ' + (s.p_name || ''));
     out.push('');
     out.push('🎯 Target ' + n(tot.target_day) + ' · Actual ' + n(tot.actual) + ' (iPhone 18 ' + n(tot.iph18) + ' · N- ' + n(tot.iphN) + ')');
-    out.push('%ACH Day ' + pc(tot.ach_day) + ' · %ACH Pace ' + pc(tot.ach_pace));
+    out.push('%ACH Day ' + pc(tot.ach_day));
     out.push('Remaining ' + sg(tot.gap));
     out.push('');
     out.push('🏁 สะสม ' + L + ' Dec');
-    out.push('Target ' + n(s.target_3d) + ' · Actual ' + n(s.actual) + ' = ' + pc(s.ach_3d) + ' (Pace ' + pc(s.ach_pace) + ')');
+    out.push('Target ' + n(s.target_3d) + ' · Actual ' + n(s.actual) + ' = ' + pc(s.ach_3d));
     out.push('Remaining ' + sg(s.remaining) + (s.need_per_day ? ' · ต้องขายเฉลี่ย ' + n(s.need_per_day) + '/วัน' : ''));
-    const inc = incentive.find((r) => r.day === 'TOTAL');
-    if (inc) out.push('💰 Incentive สะสม ' + n(inc.pay) + ' บาท');
+    const dayMode = (dash.params() || {}).rankby !== 'p';
+    // %ACH Day mode: the selected day's incentive only; period mode: the running total
+    const inc = incentive.find((r) => r.day === (dayMode ? k.day : 'TOTAL'));
+    if (inc) out.push('💰 Incentive ' + (dayMode ? 'วันนี้ ' : 'สะสม ') + n(inc.pay || 0) + ' บาท');
     out.push('');
     out.push('📍 Region (วันนี้)');
     regs.forEach((r) => out.push(r.region + ': ' + n(r.actual) + ' / ' + n(r.target_day) + ' = ' + pc(r.ach_day)));
@@ -345,8 +347,8 @@ dash.calc('line_text', {
     out.push('▼ BOTTOM 3 (' + RL + ')');
     areas.slice(-3).reverse().forEach((r) => out.push(tbLine(r)));
     out.push('');
-    out.push('📦 By Model (Actual วันนี้ · สะสม ' + L + ')');
-    model_day.forEach((m, i) => out.push(m.model + ': ' + n(m.actual) + ' · ' + n((model_challenge[i] || {}).actual)));
+    out.push(dayMode ? '📦 By Model (Actual วันนี้)' : '📦 By Model (Actual วันนี้ · สะสม ' + L + ')');
+    model_day.forEach((m, i) => out.push(m.model + ': ' + n(m.actual) + (dayMode ? '' : ' · ' + n((model_challenge[i] || {}).actual))));
     return [{ text: out.join('\n') }];
   }
 });
