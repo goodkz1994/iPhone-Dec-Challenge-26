@@ -224,12 +224,18 @@ date,area,m_18PM,m_18P,m_DUO,m_17PM,m_17P,m_17,m_AIR,m_OTH
 2026-12-07,UPC - Upper Northeast,16,1,0,2,0,1,0,1
 2026-12-07,UPC - Upper South,14,9,2,1,0,2,0,0
 2026-12-07,UPC - West,15,5,0,1,1,7,0,0
-2026-12-08,BMA I - North West,0,0,0,0,1,0,0,0
-2026-12-08,BMA IV - South East,0,1,0,0,0,0,0,0
-2026-12-08,BMA V - Central,0,0,0,0,0,1,0,0
+2026-12-08,BMA I - North West,2,1,0,0,1,1,0,0
+2026-12-08,BMA II - South West,3,0,0,0,0,1,0,0
+2026-12-08,BMA III - North East,3,0,0,0,1,1,0,0
+2026-12-08,BMA IV - South East,4,1,0,1,1,0,0,1
+2026-12-08,BMA V - Central,3,2,0,0,0,1,0,0
 2026-12-08,UPC - Central,1,0,0,0,0,0,0,0
-2026-12-08,UPC - East,1,0,0,0,0,0,0,1
-2026-12-08,UPC - Lower North,0,0,0,0,0,0,0,1
-2026-12-08,UPC - Lower Northeast,1,0,0,0,0,0,0,0
-2026-12-08,UPC - Upper North,1,0,0,1,0,0,0,0
-2026-12-08,UPC - Upper South,0,0,0,0,0,1,0,0
+2026-12-08,UPC - Central Northeast,0,0,0,0,0,1,0,1
+2026-12-08,UPC - East,4,0,0,0,0,0,0,1
+2026-12-08,UPC - Lower North,1,0,0,0,0,0,0,2
+2026-12-08,UPC - Lower Northeast,4,0,0,0,1,0,0,0
+2026-12-08,UPC - Lower South,0,0,0,0,1,0,0,0
+2026-12-08,UPC - Upper North,1,1,0,1,1,0,0,0
+2026-12-08,UPC - Upper Northeast,3,0,0,1,0,2,0,0
+2026-12-08,UPC - Upper South,2,0,0,0,0,1,0,0
+2026-12-08,UPC - West,2,0,0,1,0,0,0,0
