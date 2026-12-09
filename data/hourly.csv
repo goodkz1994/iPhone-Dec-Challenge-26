@@ -2947,6 +2947,7 @@ date,area,series,hour,qty
 2026-12-08,UPC - Lower North,iPhone 18,17,1
 2026-12-08,UPC - Lower North,iPhone 18,19,2
 2026-12-08,UPC - Lower North,iPhone 18,20,2
+2026-12-08,UPC - Lower North,iPhone 18,21,1
 2026-12-08,UPC - Lower North,iPhone N-,11,1
 2026-12-08,UPC - Lower North,iPhone N-,12,1
 2026-12-08,UPC - Lower North,iPhone N-,17,1
@@ -3009,3 +3010,4 @@ date,area,series,hour,qty
 2026-12-08,UPC - West,iPhone N-,18,1
 2026-12-08,UPC - West,iPhone N-,19,1
 2026-12-08,UPC - West,iPhone N-,20,1
+2026-12-09,UPC - East,iPhone N-,9,1
