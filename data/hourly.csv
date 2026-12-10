@@ -3167,49 +3167,93 @@ date,area,series,hour,qty
 2026-12-10,BMA I - North West,iPhone 18,11,2
 2026-12-10,BMA I - North West,iPhone 18,12,1
 2026-12-10,BMA I - North West,iPhone 18,13,2
+2026-12-10,BMA I - North West,iPhone 18,14,6
+2026-12-10,BMA I - North West,iPhone 18,15,4
 2026-12-10,BMA I - North West,iPhone N-,11,1
+2026-12-10,BMA I - North West,iPhone N-,14,3
+2026-12-10,BMA I - North West,iPhone N-,15,2
 2026-12-10,BMA II - South West,iPhone 18,10,1
 2026-12-10,BMA II - South West,iPhone 18,11,3
 2026-12-10,BMA II - South West,iPhone 18,12,5
-2026-12-10,BMA II - South West,iPhone 18,13,2
+2026-12-10,BMA II - South West,iPhone 18,13,3
+2026-12-10,BMA II - South West,iPhone 18,14,6
+2026-12-10,BMA II - South West,iPhone 18,15,5
 2026-12-10,BMA II - South West,iPhone N-,11,1
 2026-12-10,BMA II - South West,iPhone N-,12,2
+2026-12-10,BMA II - South West,iPhone N-,15,2
 2026-12-10,BMA III - North East,iPhone 18,11,1
 2026-12-10,BMA III - North East,iPhone 18,13,4
+2026-12-10,BMA III - North East,iPhone 18,14,2
+2026-12-10,BMA III - North East,iPhone 18,15,2
 2026-12-10,BMA III - North East,iPhone N-,11,1
 2026-12-10,BMA III - North East,iPhone N-,12,1
 2026-12-10,BMA III - North East,iPhone N-,13,3
+2026-12-10,BMA III - North East,iPhone N-,14,2
+2026-12-10,BMA III - North East,iPhone N-,15,3
 2026-12-10,BMA IV - South East,iPhone 18,10,2
 2026-12-10,BMA IV - South East,iPhone 18,11,2
 2026-12-10,BMA IV - South East,iPhone 18,12,2
-2026-12-10,BMA IV - South East,iPhone 18,13,5
+2026-12-10,BMA IV - South East,iPhone 18,13,7
+2026-12-10,BMA IV - South East,iPhone 18,14,7
+2026-12-10,BMA IV - South East,iPhone 18,15,3
 2026-12-10,BMA IV - South East,iPhone N-,11,1
-2026-12-10,BMA IV - South East,iPhone N-,13,1
+2026-12-10,BMA IV - South East,iPhone N-,13,2
+2026-12-10,BMA IV - South East,iPhone N-,15,2
 2026-12-10,BMA V - Central,iPhone 18,11,3
 2026-12-10,BMA V - Central,iPhone 18,12,1
-2026-12-10,BMA V - Central,iPhone 18,13,7
+2026-12-10,BMA V - Central,iPhone 18,13,8
+2026-12-10,BMA V - Central,iPhone 18,14,2
+2026-12-10,BMA V - Central,iPhone 18,15,6
 2026-12-10,BMA V - Central,iPhone N-,12,2
+2026-12-10,BMA V - Central,iPhone N-,14,2
+2026-12-10,BMA V - Central,iPhone N-,15,1
 2026-12-10,UPC - Central,iPhone 18,13,1
+2026-12-10,UPC - Central,iPhone 18,14,3
 2026-12-10,UPC - Central,iPhone N-,13,2
+2026-12-10,UPC - Central,iPhone N-,15,1
 2026-12-10,UPC - Central Northeast,iPhone 18,12,3
-2026-12-10,UPC - Central Northeast,iPhone 18,13,2
+2026-12-10,UPC - Central Northeast,iPhone 18,13,3
+2026-12-10,UPC - Central Northeast,iPhone 18,14,1
+2026-12-10,UPC - Central Northeast,iPhone 18,15,3
 2026-12-10,UPC - Central Northeast,iPhone N-,12,1
 2026-12-10,UPC - Central Northeast,iPhone N-,13,1
+2026-12-10,UPC - Central Northeast,iPhone N-,14,2
 2026-12-10,UPC - East,iPhone 18,9,1
 2026-12-10,UPC - East,iPhone 18,12,4
+2026-12-10,UPC - East,iPhone 18,14,2
+2026-12-10,UPC - East,iPhone 18,15,2
+2026-12-10,UPC - East,iPhone N-,14,1
+2026-12-10,UPC - East,iPhone N-,15,2
+2026-12-10,UPC - Lower North,iPhone 18,13,1
+2026-12-10,UPC - Lower North,iPhone 18,15,1
 2026-12-10,UPC - Lower North,iPhone N-,11,1
 2026-12-10,UPC - Lower Northeast,iPhone 18,11,1
+2026-12-10,UPC - Lower Northeast,iPhone 18,15,2
 2026-12-10,UPC - Lower Northeast,iPhone N-,12,1
 2026-12-10,UPC - Lower South,iPhone 18,12,1
+2026-12-10,UPC - Lower South,iPhone 18,14,1
+2026-12-10,UPC - Lower South,iPhone 18,15,2
+2026-12-10,UPC - Lower South,iPhone N-,14,1
+2026-12-10,UPC - Lower South,iPhone N-,15,1
 2026-12-10,UPC - Upper North,iPhone 18,13,1
+2026-12-10,UPC - Upper North,iPhone 18,14,1
+2026-12-10,UPC - Upper North,iPhone 18,15,1
 2026-12-10,UPC - Upper North,iPhone N-,13,2
 2026-12-10,UPC - Upper Northeast,iPhone 18,13,1
+2026-12-10,UPC - Upper Northeast,iPhone 18,14,3
+2026-12-10,UPC - Upper Northeast,iPhone 18,15,2
 2026-12-10,UPC - Upper Northeast,iPhone N-,11,1
 2026-12-10,UPC - Upper Northeast,iPhone N-,12,1
+2026-12-10,UPC - Upper Northeast,iPhone N-,14,2
+2026-12-10,UPC - Upper Northeast,iPhone N-,15,1
 2026-12-10,UPC - Upper South,iPhone 18,10,1
 2026-12-10,UPC - Upper South,iPhone 18,11,1
 2026-12-10,UPC - Upper South,iPhone 18,13,3
+2026-12-10,UPC - Upper South,iPhone 18,14,1
+2026-12-10,UPC - Upper South,iPhone 18,15,2
 2026-12-10,UPC - Upper South,iPhone N-,13,1
 2026-12-10,UPC - West,iPhone 18,11,2
+2026-12-10,UPC - West,iPhone 18,15,3
 2026-12-10,UPC - West,iPhone N-,12,1
 2026-12-10,UPC - West,iPhone N-,13,3
+2026-12-10,UPC - West,iPhone N-,15,2
