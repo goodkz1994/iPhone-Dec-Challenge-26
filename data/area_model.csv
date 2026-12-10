@@ -254,5 +254,13 @@ date,area,m_18PM,m_18P,m_DUO,m_17PM,m_17P,m_17,m_AIR,m_OTH
 2026-12-09,UPC - Upper Northeast,10,2,0,1,0,2,0,0
 2026-12-09,UPC - Upper South,8,2,1,7,0,7,0,1
 2026-12-09,UPC - West,5,3,0,0,0,2,0,2
-2026-12-10,BMA II - South West,0,0,1,0,0,0,0,0
+2026-12-10,BMA I - North West,1,0,0,1,0,0,0,0
+2026-12-10,BMA II - South West,2,1,1,0,0,1,0,0
+2026-12-10,BMA III - North East,1,0,0,0,0,1,0,0
+2026-12-10,BMA IV - South East,2,1,1,0,1,0,0,0
+2026-12-10,BMA V - Central,2,1,0,0,0,0,0,0
 2026-12-10,UPC - East,1,0,0,0,0,0,0,0
+2026-12-10,UPC - Lower Northeast,1,0,0,0,0,0,0,0
+2026-12-10,UPC - Upper Northeast,0,0,0,0,0,0,0,1
+2026-12-10,UPC - Upper South,1,1,0,0,0,0,0,0
+2026-12-10,UPC - West,1,0,0,0,0,0,0,0
