@@ -92,6 +92,12 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 .tk-segr { font-family: 'Sarabun', sans-serif; font-size: var(--tk-cap); font-weight: 700; border: 0; background: #fff; color: #c8102e; padding: 6px 14px; cursor: pointer; }
 .tk-segr + .tk-segr { border-left: 2px solid #e4002b; }
 .tk-segr.is-on { background: #e4002b; color: #fff; }
+.dec-leg { display: flex; flex-wrap: wrap; gap: 16px; font-size: var(--tk-cap); color: #555; margin: 0 0 6px; }
+.dec-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.dec-leg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.dec-leg i.dash { width: 18px; height: 0; border-top: 2px dashed #1f1f1f; border-radius: 0; }
+.dec-hr td, .dec-hr th { text-align: center; min-width: 46px; }
+.dec-hr td.l, .dec-hr th.l { text-align: left; min-width: 180px; }
 .dec-table td.dec-rk { text-align: center; font-weight: 700; width: 36px; }
 .dec-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .dec-bar .tk-filters { margin: 0; }
@@ -464,6 +470,12 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
     <div class="dec-weeks" data-draw="dec-weeks"></div>
   </section>
 
+  <section class="tk-card dec" id="dec-trend">
+    <h2 class="tk-h2">Trends Daily Sale</h2>
+    <p class="tk-note">ยอดรายวันทั้งเดือน (แท่งซ้อนตามกลุ่มรุ่น · iPhone 18 = 18 Pro / 18 Pro Max / Duo) · เส้นประ = Target วันตาม 8-7-7-9 · พื้นชมพู = เสาร์-อาทิตย์ · กรอบดำ = วันที่เลือก · ชี้ที่แท่งเพื่อดูรายละเอียด คลิกเพื่อเลือกวัน</p>
+    <div class="tk-wrap dec-chart" data-draw="dec-trend"></div>
+  </section>
+
   <section class="tk-card dec" id="dec-charts">
     <div class="dec-2col">
       <div><h2 class="tk-h2">รายวัน: Actual vs Target</h2><p class="tk-note">แท่ง = Actual (เขียว = ถึงเป้า) · เส้นขั้นบันได = Target วัน · พื้นเทา = เสาร์-อาทิตย์ · คลิกแท่งเพื่อเลือกวัน</p><div class="dec-chart" data-draw="dec-chart" data-mode="day"></div></div>
@@ -482,6 +494,12 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
     <div class="dec-bar"><h2 class="tk-h2">By Area</h2><div class="tk-filters"><div class="tk-seg" role="group" aria-label="Rank ตาม"><button class="tk-segr" type="button" data-drank="day">Rank ตาม %ACH Day</button><button class="tk-segr" type="button" data-drank="m">Rank ตาม %ACH Month</button></div><button class="tk-btn" type="button" id="dec-cap-area">📷 Capture By Area</button></div></div>
     <p class="tk-note">Rank ตาม %ACH Day = Actual วันที่เลือก ÷ Target วัน · %ACH Month = Actual MTD ÷ Target ถึงวันที่ (8-7-7-9) · 🥇🥈🥉 = TOP 3</p>
     <div class="tk-wrap" data-draw="dec-table" data-source="dec_area"></div>
+  </section>
+
+  <section class="tk-card dec" id="dec-hourly">
+    <h2 class="tk-h2">Hourly Sales (Unit) — Area · <span data-draw="num" data-source="dec_kpi" data-field="cat_label" data-row="0" data-fmt="text">—</span> All Model</h2>
+    <p class="tk-note">ยอดรายชั่วโมงของวันที่เลือก (<span data-draw="num" data-source="dec_kpi" data-field="day_label" data-row="0" data-fmt="text">—</span>) ตามเวลาออกบิล · สีเข้ม = ขายมาก · ใช้ตัวกรอง Region / Area / Type Shop ด้านบน</p>
+    <div class="tk-wrap" data-draw="dec-hourly"></div>
   </section>
 
   <section class="tk-card dec" id="dec-model">

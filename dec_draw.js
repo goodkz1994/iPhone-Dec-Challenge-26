@@ -364,3 +364,80 @@ dash.draw('dec-ring', (el) => {
   svg.append('text').attr('x', 65).attr('y', 82).attr('text-anchor', 'middle').attr('font-size', 11).attr('opacity', .9).text(decN(row.a_m) + ' / ' + decN(row.t_td));
   svg.append('text').attr('x', 65).attr('y', 97).attr('text-anchor', 'middle').attr('font-size', 9).attr('opacity', .75).text('%Ach Month');
 });
+
+// ===== Trends Daily Sale (stacked bars by model group vs day target) =====
+const DEC_SER_COL = { 'iPhone 18': '#e4002b', 'iPhone N-': '#ffb3bd', iPad: '#e4002b', 'iPad Air': '#ff7a8a', 'iPad mini': '#ffc2ca', 'iPad Pro': '#9a0019', iPhone: '#e4002b' };
+dash.draw('dec-trend', (el) => {
+  const d = dash.data('dec_trend');
+  el.replaceChildren();
+  if (d.status !== 'ok' || !d.data.length) return;
+  const rows = d.data, ser = rows[0].series.split('|');
+  const leg = document.createElement('div'); leg.className = 'dec-leg';
+  ser.forEach((s) => { const i = document.createElement('span'); const b = document.createElement('i'); b.style.background = DEC_SER_COL[s] || '#999'; i.append(b, document.createTextNode(s)); leg.append(i); });
+  const lt = document.createElement('span'); const lb = document.createElement('i'); lb.className = 'dash'; lt.append(lb, document.createTextNode('Target/วัน')); leg.append(lt);
+  el.append(leg);
+  const W = Math.max(700, el.clientWidth || 1000), H = 300, m = { t: 26, r: 10, b: 30, l: 44 };
+  const x = d3.scaleBand().domain(rows.map((r) => r.date)).range([m.l, W - m.r]).padding(0.18);
+  const y = d3.scaleLinear().domain([0, (d3.max(rows, (r) => Math.max(r.total || 0, r.target)) || 1) * 1.15]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'ยอดขายรายวันทั้งเดือน แยกกลุ่มรุ่น เทียบ Target วัน');
+  rows.filter((r) => r.we).forEach((r) => svg.append('rect').attr('x', x(r.date) - x.step() * x.paddingInner() / 2).attr('y', m.t - 8).attr('width', x.step()).attr('height', H - m.b - m.t + 8).attr('fill', 'rgba(228,0,43,.06)'));
+  svg.append('g').attr('class', 'grid').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat('')).call((g) => g.select('.domain').remove());
+  svg.append('g').attr('class', 'axis').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(5).tickFormat(d3.format(','))).call((g) => g.select('.domain').remove());
+  svg.append('g').attr('class', 'axis').attr('transform', 'translate(0,' + (H - m.b) + ')').call(d3.axisBottom(x).tickFormat((v) => +v.slice(8, 10)));
+  rows.forEach((r) => {
+    if (!r.has) return;
+    let acc = 0;
+    ser.forEach((s, i) => {
+      const v = r['s' + i] || 0; if (!v) return;
+      svg.append('rect').attr('x', x(r.date)).attr('width', x.bandwidth()).attr('y', y(acc + v)).attr('height', y(acc) - y(acc + v)).attr('fill', DEC_SER_COL[s] || '#999').attr('opacity', r.partial ? 0.6 : 1);
+      acc += v;
+    });
+    svg.append('text').attr('x', x(r.date) + x.bandwidth() / 2).attr('y', y(r.total) - 4).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 700).attr('fill', r.selected ? '#9a0019' : '#222').text(decN(r.total));
+    if (r.selected) svg.append('rect').attr('x', x(r.date) - 2).attr('width', x.bandwidth() + 4).attr('y', y(r.total) - 1).attr('height', y(0) - y(r.total) + 1).attr('fill', 'none').attr('stroke', '#1f1f1f').attr('stroke-width', 1.5);
+  });
+  rows.forEach((r) => {
+    const x0 = x(r.date) - x.step() * x.paddingInner() / 2;
+    svg.append('line').attr('x1', x0).attr('x2', x0 + x.step()).attr('y1', y(r.target)).attr('y2', y(r.target)).attr('stroke', '#1f1f1f').attr('stroke-width', 1.6).attr('stroke-dasharray', '3 3');
+  });
+  const tip = document.createElement('div'); tip.className = 'tk-tip2'; tip.hidden = true; el.append(tip);
+  rows.forEach((r) => {
+    svg.append('rect').attr('x', x(r.date) - x.step() * x.paddingInner() / 2).attr('y', m.t).attr('width', x.step()).attr('height', H - m.b - m.t).attr('fill', 'transparent').style('cursor', r.has ? 'pointer' : 'default')
+      .on('mousemove', (ev) => {
+        tip.replaceChildren();
+        const s = document.createElement('strong'); s.textContent = r.dow + ' ' + r.label; tip.append(s);
+        const ln = (t) => { const z = document.createElement('div'); z.textContent = t; tip.append(z); };
+        if (r.has) { ser.forEach((n, i) => ln(n + ': ' + decN(r['s' + i] || 0))); ln('รวม ' + decN(r.total) + ' / Target ' + decN(r.target) + ' = ' + decPct(r.target ? Math.round(r.total / r.target * 1000) / 10 : null)); }
+        else ln('Target ' + decN(r.target));
+        tip.hidden = false;
+        const b = el.getBoundingClientRect();
+        let lx = ev.clientX - b.left + 12; if (lx + tip.offsetWidth > b.width) lx = ev.clientX - b.left - tip.offsetWidth - 12;
+        tip.style.left = Math.max(0, lx) + 'px'; tip.style.top = Math.max(0, ev.clientY - b.top - 10) + 'px';
+      })
+      .on('mouseleave', () => { tip.hidden = true; })
+      .on('click', () => { if (r.has) dash.setParams({ dday: r.date }); });
+  });
+});
+
+// ===== Hourly Sales (Unit) by Area for the selected day =====
+const DEC_HRS = [['h10', '≤10'], ['h11', '11'], ['h12', '12'], ['h13', '13'], ['h14', '14'], ['h15', '15'], ['h16', '16'], ['h17', '17'], ['h18', '18'], ['h19', '19'], ['h20', '20+']];
+dash.draw('dec-hourly', (el) => {
+  const d = dash.data('dec_hourly');
+  el.replaceChildren();
+  if (d.status !== 'ok') return;
+  const rows = d.data, body = rows.filter((r) => !r.is_total);
+  const mx = d3.max(body, (r) => d3.max(DEC_HRS, ([h]) => r[h])) || 1;
+  const heat = (v) => (v ? 'rgba(42,90,168,' + (0.08 + 0.55 * v / mx).toFixed(2) + ')' : '');
+  const tb = document.createElement('table'); tb.className = 'tk-table dec-hr';
+  const thead = document.createElement('thead'); const hr = document.createElement('tr');
+  [['Area', 'l'], ['รวม', '']].concat(DEC_HRS.map(([, t]) => [t, ''])).forEach(([t, c]) => { const th = document.createElement('th'); th.textContent = t; if (c) th.className = c; hr.append(th); });
+  thead.append(hr); tb.append(thead);
+  const tbody = document.createElement('tbody');
+  rows.forEach((r) => {
+    const tr = document.createElement('tr'); tr.dataset.key = r.label; if (r.is_total) tr.className = 'tot';
+    const a = document.createElement('td'); a.className = 'l'; a.textContent = r.label; tr.append(a);
+    const t = document.createElement('td'); t.textContent = decN(r.total); t.style.fontWeight = 700; tr.append(t);
+    DEC_HRS.forEach(([h]) => { const td = document.createElement('td'); td.textContent = decN(r[h]); if (!r.is_total) { td.style.background = heat(r[h]); if (!r[h]) td.className = 'dim'; } tr.append(td); });
+    tbody.append(tr);
+  });
+  tb.append(tbody); el.append(tb);
+});

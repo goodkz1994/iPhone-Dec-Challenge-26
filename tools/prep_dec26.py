@@ -138,16 +138,16 @@ def build_sales(path):
         if q <= 0 or dt.year != 2026 or dt.month != 12:
             continue
         latest = dt if latest is None or dt > latest else latest
-        agg[(dt.strftime('%Y-%m-%d'), r[ix['SHOP_CODE']].strip()) + k] += q
+        agg[(dt.strftime('%Y-%m-%d'), r[ix['SHOP_CODE']].strip()) + k + (dt.hour,)] += q
     with open(DATA / 'dec_sales.csv', 'w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)
-        w.writerow(['date', 'shop_code', 'cat', 'model', 'cap', 'qty'])
+        w.writerow(['date', 'shop_code', 'cat', 'model', 'cap', 'hour', 'qty'])
         for k, v in sorted(agg.items()):
             w.writerow(list(k) + [v])
     json.dump({'asof': latest.strftime('%Y-%m-%dT%H:%M:00+07:00'), 'last_bill': latest.strftime('%Y-%m-%d %H:%M')},
               open(DATA / 'dec_meta.json', 'w'))
     by = defaultdict(int)
-    for (d, s, c, m, cap), v in agg.items():
+    for (d, s, c, m, cap, h), v in agg.items():
         by[(d, c)] += v
     print('last bill', latest, '| per day', dict(sorted(by.items())))
 
