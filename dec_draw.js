@@ -58,7 +58,14 @@ const DEC_FIRST = {
 const decRowsOf = (src, d) => {
   if (src !== 'dec_shop') return d.data;
   const q = TK.state.decq.trim().toLowerCase(), A = TK.state.decArea || '', T = TK.state.decType || '';
-  return d.data.filter((r) => r.total || ((!q || String(r.label).toLowerCase().includes(q) || String(r.shop_code).includes(q)) && (!A || r.area === A) && (!T || r.type_shop === T)));
+  const rows = d.data.filter((r) => !r.total && (!q || String(r.label).toLowerCase().includes(q) || String(r.shop_code).includes(q)) && (!A || r.area === A) && (!T || r.type_shop === T));
+  const tot0 = d.data.find((r) => r.total);
+  if (!q && !A && !T) return tot0 ? rows.concat([tot0]) : rows;
+  // The TOTAL row follows the shop filters: sum the shown shops and work the ratios out again
+  const s = (f) => d3.sum(rows, (r) => +r[f] || 0), pc = (a, b) => (b ? Math.round(a / b * 1000) / 10 : null);
+  const t = { key: 'TOTAL', label: 'TOTAL', total: true, t_m: s('t_m'), t_td: s('t_td'), t_d: s('t_d'), a_m: s('a_m'), a_d: s('a_d'), rr_m: s('rr_m'), rr_d: s('rr_d') };
+  Object.assign(t, { ach_td: pc(t.a_m, t.t_td), ach_m: pc(t.a_m, t.t_m), rr_m_pct: pc(t.rr_m, t.t_m), ach_d: pc(t.a_d, t.t_d), rr_d_pct: pc(t.rr_d, t.t_d), gap_td: t.a_m - t.t_td, gap_d: Math.round(t.a_d - t.t_d) });
+  return rows.concat([t]);
 };
 const decFirst = (src) => DEC_FIRST[src];
 dash.draw('dec-table', (el) => {
