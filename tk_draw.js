@@ -84,8 +84,8 @@ dash.draw('ring', (el) => {
     .attr('role', 'img').attr('aria-label', 'ความคืบหน้าเป้า ' + TK.P().label + ' Dec ' + fP(pct));
   const g = svg.append('defs').append('linearGradient').attr('id', 'tkring').attr('x1', 0).attr('y1', 0).attr('x2', 1).attr('y2', 1);
   g.append('stop').attr('offset', 0).attr('stop-color', '#ffffff');
-  g.append('stop').attr('offset', 1).attr('stop-color', '#ffd0d6');
-  svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R + 9).attr('fill', '#b0001e').attr('stroke', '#fff').attr('stroke-width', 2);
+  g.append('stop').attr('offset', 1).attr('stop-color', '#5ac8fa');
+  svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R + 9).attr('fill', '#2c2c2e').attr('stroke', '#fff').attr('stroke-width', 2);
   svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.25)').attr('stroke-width', 12);
   svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R).attr('fill', 'none').attr('stroke', 'url(#tkring)').attr('stroke-width', 12)
     .attr('stroke-linecap', 'round').attr('transform', 'rotate(-90 65 65)')
@@ -269,7 +269,7 @@ const cellText = (r, f) => (r[f] == null ? '' : (f === 'ach' || f === 'ach_3d') 
 const tone = (v) => (v == null ? '#999' : v >= 80 ? '#1f7a4d' : v >= 60 ? '#a06b00' : '#c8102e');
 const canvasHead = (g, width, title, sub, PAD) => {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, width, 10000);
-  const grad = g.createLinearGradient(0, 0, width, 0); grad.addColorStop(0, '#9a0019'); grad.addColorStop(.5, '#e4002b'); grad.addColorStop(1, '#ff4d5e');
+  const grad = g.createLinearGradient(0, 0, width, 0); grad.addColorStop(0, '#000000'); grad.addColorStop(.5, '#1d1d1f'); grad.addColorStop(1, '#48484a');
   g.fillStyle = grad; g.fillRect(0, 0, width, 70);
   g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 24px Sarabun, sans-serif'; g.fillText(title, PAD, 34);
   g.font = '400 15px Sarabun, sans-serif'; g.fillText(sub, PAD, 58);
@@ -306,7 +306,7 @@ document.querySelectorAll('#shop-capture').forEach((btn) => btn.addEventListener
     g.strokeStyle = '#eee'; g.beginPath(); g.moveTo(PAD, y + 10); g.lineTo(PAD + TW, y + 10); g.stroke();
     y += RH;
   };
-  drawRow(shopCols().map((c) => c[1]), shopCols().map(() => '#9a0019'), '#ffe3e6', true);
+  drawRow(shopCols().map((c) => c[1]), shopCols().map(() => '#1d1d1f'), '#f5f5f7', true);
   rows.forEach((r, i) => {
     const vals = shopCols().map(([f]) => (/^(target|actual|gap)/.test(f) && r[f] != null ? fN(r[f]) : cellText(r, f) || '–'));
     const colors = shopCols().map(([f]) => (f === 'ach' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? (r[f] >= 0 ? '#1f7a4d' : '#c8102e') : '#333'));
@@ -343,7 +343,7 @@ document.querySelectorAll('#area-capture').forEach((btn) => btn.addEventListener
     g.strokeStyle = '#eee'; g.beginPath(); g.moveTo(PAD, y + 11); g.lineTo(PAD + TW, y + 11); g.stroke();
     y += RH;
   };
-  drawRow(COLS.map((c) => c[1]), COLS.map(() => '#9a0019'), '#ffe3e6', true);
+  drawRow(COLS.map((c) => c[1]), COLS.map(() => '#1d1d1f'), '#f5f5f7', true);
   rows.forEach((r) => {
     const tot = r.area === 'TOTAL';
     const isTop = !tot && r.rank <= 3, isBot = !tot && r.rank > nA - 3;
@@ -356,7 +356,7 @@ document.querySelectorAll('#area-capture').forEach((btn) => btn.addEventListener
       return fN(r[f]);
     });
     const colors = COLS.map(([f]) => (f === 'ach_day' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? (r[f] >= 0 ? '#1f7a4d' : '#c8102e') : f === 'no_sale' && r.no_sale ? '#c8102e' : f === 'region_group' ? '#888' : '#222'));
-    drawRow(vals, colors, tot ? '#f3f3f3' : isTop ? '#e6f4ec' : isBot ? '#fde8ea' : null, tot, isTop ? '#2e9e6b' : isBot ? '#e4002b' : null);
+    drawRow(vals, colors, tot ? '#f3f3f3' : isTop ? '#e6f4ec' : isBot ? '#fff0ef' : null, tot, isTop ? '#34c759' : isBot ? '#ff3b30' : null);
   });
   cv.toBlob((blob) => showShot(blob, 'By_Area_' + dayTag() + '.png'), 'image/png');
 }));
@@ -373,8 +373,8 @@ dash.draw('trend-chart', (el) => {
   const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
     .attr('aria-label', 'กราฟยอดขาย iPhone รายวัน 23 Nov ถึง 11 Dec เทียบเป้าต่อวัน');
   const ch = rows.filter((r) => r.challenge);
-  if (ch.length) svg.append('rect').attr('x', x(ch[0].date) - x.step() * 0.11).attr('y', m.t - 14).attr('width', x(ch[ch.length - 1].date) + x.bandwidth() - x(ch[0].date) + x.step() * 0.22).attr('height', H - m.b - m.t + 14).attr('fill', 'rgba(228, 0, 43, .07)').attr('rx', 8);
-  if (ch.length) svg.append('text').attr('x', x(ch[0].date) + 4).attr('y', m.t - 2).attr('class', 'vlab').style('fill', '#c8102e').text('Challenge 5–11 Dec');
+  if (ch.length) svg.append('rect').attr('x', x(ch[0].date) - x.step() * 0.11).attr('y', m.t - 14).attr('width', x(ch[ch.length - 1].date) + x.bandwidth() - x(ch[0].date) + x.step() * 0.22).attr('height', H - m.b - m.t + 14).attr('fill', 'rgba(0, 113, 227, .06)').attr('rx', 8);
+  if (ch.length) svg.append('text').attr('x', x(ch[0].date) + 4).attr('y', m.t - 2).attr('class', 'vlab').style('fill', '#0071e3').text('Challenge 5–11 Dec');
   svg.append('g').attr('class', 'grid').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat('')).call((g) => g.select('.domain').remove());
   svg.append('g').attr('class', 'axis').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(5).tickFormat(d3.format(','))).call((g) => g.select('.domain').remove());
   const step = Math.max(1, Math.ceil(rows.length / Math.max(1, Math.floor((W - m.l) / 46))));
@@ -397,8 +397,8 @@ dash.draw('trend-chart', (el) => {
     const gx = g.append('g').on('mousemove', (ev) => show(ev, r)).on('mouseleave', () => { tip.hidden = true; });
     gx.append('rect').attr('x', x(r.date)).attr('y', m.t).attr('width', x.bandwidth()).attr('height', H - m.b - m.t).attr('fill', 'transparent');
     if (!r.has_data) return;
-    gx.append('rect').attr('x', x(r.date)).attr('width', x.bandwidth()).attr('y', y(r.iph18)).attr('height', y(0) - y(r.iph18)).attr('fill', '#e4002b').attr('rx', 2);
-    gx.append('rect').attr('x', x(r.date)).attr('width', x.bandwidth()).attr('y', y(r.total)).attr('height', y(r.iph18) - y(r.total)).attr('fill', '#ffb3bd').attr('rx', 2);
+    gx.append('rect').attr('x', x(r.date)).attr('width', x.bandwidth()).attr('y', y(r.iph18)).attr('height', y(0) - y(r.iph18)).attr('fill', '#1d1d1f').attr('rx', 2);
+    gx.append('rect').attr('x', x(r.date)).attr('width', x.bandwidth()).attr('y', y(r.total)).attr('height', y(r.iph18) - y(r.total)).attr('fill', '#c7c7cc').attr('rx', 2);
     if (x.bandwidth() >= 16) gx.append('text').attr('class', 'vlab').attr('x', x(r.date) + x.bandwidth() / 2).attr('y', y(r.total) - 5).attr('text-anchor', 'middle').text(fN(r.total));
   });
   rows.filter((r) => r.target).forEach((r) => {
@@ -553,11 +553,11 @@ document.querySelectorAll('#ms-capture').forEach((btn) => btn.addEventListener('
   const s = 2, cv = document.createElement('canvas'); cv.width = width * s; cv.height = height * s;
   const g = cv.getContext('2d'); g.scale(s, s);
   g.fillStyle = '#fff'; g.fillRect(0, 0, width, height);
-  const grad = g.createLinearGradient(0, 0, width, 0); grad.addColorStop(0, '#9a0019'); grad.addColorStop(.5, '#e4002b'); grad.addColorStop(1, '#ff4d5e');
+  const grad = g.createLinearGradient(0, 0, width, 0); grad.addColorStop(0, '#000000'); grad.addColorStop(.5, '#1d1d1f'); grad.addColorStop(1, '#48484a');
   g.fillStyle = grad; g.fillRect(0, 0, width, 62);
   g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 22px Sarabun, sans-serif'; g.fillText('iPhone Dec Challenge — สรุปรายรุ่นรายวัน (WW)', PAD, 30);
   g.font = '400 14px Sarabun, sans-serif'; g.fillText('Target รายรุ่น 5–7 Dec ตามตาราง Retail WW (625/วัน) · 8–11 Dec แบ่งเป้า 390 ตามสัดส่วนยอดขาย', PAD, 52);
-  const BG = { g18: '#e8eef8', g17: '#ffffff', g15: '#ffffff', gsum: '#e8f0fb' };
+  const BG = { g18: '#e8f2fd', g17: '#ffffff', g15: '#ffffff', gsum: '#e8f2fd' };
   const col = (v) => (v == null ? '#999' : v >= 80 ? '#1f7a4d' : v >= 60 ? '#a06b00' : '#c8102e');
   let y = HEAD;
   rows.forEach((r) => {
@@ -569,7 +569,7 @@ document.querySelectorAll('#ms-capture').forEach((btn) => btn.addEventListener('
     };
     cell(PAD, y, W0, 'WW', { bold: true, bg: '#f1f1f1' });
     let x = PAD + W0;
-    MS_GROUPS.forEach(([gname, cs, cls]) => { cell(x, y, CW * cs.length, gname, { bold: true, bg: BG[cls], color: cls === 'gsum' ? '#2a5aa8' : '#222' }); x += CW * cs.length; });
+    MS_GROUPS.forEach(([gname, cs, cls]) => { cell(x, y, CW * cs.length, gname, { bold: true, bg: BG[cls], color: cls === 'gsum' ? '#0071e3' : '#222' }); x += CW * cs.length; });
     y += RH;
     cell(PAD, y, W0, r.label + (r.partial ? ' *' : ''), { bold: true, bg: '#f1f1f1' });
     cols.forEach((c, i) => cell(PAD + W0 + CW * i, y, CW, c.lab, { bg: BG[c.cls] }));

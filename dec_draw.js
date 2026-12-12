@@ -111,7 +111,7 @@ dash.draw('dec-weeks', (el) => {
     const s = document.createElement('span'); s.textContent = w.status; h.append(b, s);
     const big = document.createElement('div'); big.className = 'dec-wk-big ' + decTone(w.ach); big.textContent = w.ach == null ? '–' : decPct(w.ach);
     const ln = (k, v) => { const p = document.createElement('p'); const a = document.createElement('span'); a.textContent = k; const z = document.createElement('b'); z.textContent = v; p.append(a, z); return p; };
-    const bar = document.createElement('div'); bar.className = 'tk-bar'; const f = document.createElement('span'); f.style.width = Math.min(100, w.ach || 0) + '%'; f.style.background = w.ach >= 100 ? '#1f7a4d' : '#e4002b'; bar.append(f);
+    const bar = document.createElement('div'); bar.className = 'tk-bar'; const f = document.createElement('span'); f.style.width = Math.min(100, w.ach || 0) + '%'; f.style.background = w.ach >= 100 ? '#34c759' : '#0071e3'; bar.append(f);
     c.append(h, big, ln('Share', w.share == null ? '–' : w.share + '% · ' + w.days + ' วัน'), ln('Target', decN(w.target)), ln('Actual', w.actual == null ? '–' : decN(w.actual)), bar);
     el.append(c);
   });
@@ -136,7 +136,7 @@ dash.draw('dec-chart', (el) => {
     rows.forEach((r) => {
       if (r.actual == null) return;
       svg.append('rect').attr('x', x(r.date)).attr('width', x.bandwidth()).attr('y', y(r.actual)).attr('height', y(0) - y(r.actual)).attr('rx', 2)
-        .attr('fill', r.selected ? '#9a0019' : r.ach >= 100 ? '#2e9e6b' : '#e4002b').attr('opacity', r.partial ? 0.55 : 1);
+        .attr('fill', r.selected ? '#0071e3' : r.ach >= 100 ? '#34c759' : '#1d1d1f').attr('opacity', r.partial ? 0.55 : 1);
     });
     const line = d3.line().curve(d3.curveStepAfter).x((r) => x(r.date) - x.step() * x.paddingInner() / 2).y((r) => y(r.target));
     svg.append('path').datum(rows.concat([Object.assign({}, rows[rows.length - 1], { date: '__end' })]).map((r) => r)).attr('fill', 'none').attr('stroke', '#1f1f1f').attr('stroke-width', 2)
@@ -145,9 +145,9 @@ dash.draw('dec-chart', (el) => {
     const cx = (r) => x(r.date) + x.bandwidth() / 2;
     svg.append('path').datum(rows).attr('fill', 'none').attr('stroke', '#1f1f1f').attr('stroke-width', 2).attr('stroke-dasharray', '5 3').attr('d', d3.line().x(cx).y((r) => y(r.cum_target)));
     const act = rows.filter((r) => r.cum_actual != null);
-    svg.append('path').datum(act).attr('fill', 'rgba(228,0,43,.10)').attr('d', d3.area().x(cx).y0(y(0)).y1((r) => y(r.cum_actual)));
-    svg.append('path').datum(act).attr('fill', 'none').attr('stroke', '#e4002b').attr('stroke-width', 3).attr('d', d3.line().x(cx).y((r) => y(r.cum_actual)));
-    act.forEach((r) => svg.append('circle').attr('cx', cx(r)).attr('cy', y(r.cum_actual)).attr('r', r.selected ? 5 : 3).attr('fill', '#e4002b'));
+    svg.append('path').datum(act).attr('fill', 'rgba(0,113,227,.10)').attr('d', d3.area().x(cx).y0(y(0)).y1((r) => y(r.cum_actual)));
+    svg.append('path').datum(act).attr('fill', 'none').attr('stroke', '#0071e3').attr('stroke-width', 3).attr('d', d3.line().x(cx).y((r) => y(r.cum_actual)));
+    act.forEach((r) => svg.append('circle').attr('cx', cx(r)).attr('cy', y(r.cum_actual)).attr('r', r.selected ? 5 : 3).attr('fill', '#0071e3'));
   }
   const tip = document.createElement('div'); tip.className = 'tk-tip2'; tip.hidden = true; el.append(tip);
   rows.forEach((r) => {
@@ -234,7 +234,7 @@ const decCapture = async (src, name) => {
   const s = 2, cv = document.createElement('canvas'); cv.width = width * s; cv.height = height * s;
   const g = cv.getContext('2d'); g.scale(s, s);
   g.fillStyle = '#fff'; g.fillRect(0, 0, width, height);
-  const grad = g.createLinearGradient(0, 0, width, 0); grad.addColorStop(0, '#9a0019'); grad.addColorStop(.5, '#e4002b'); grad.addColorStop(1, '#ff4d5e');
+  const grad = g.createLinearGradient(0, 0, width, 0); grad.addColorStop(0, '#000000'); grad.addColorStop(.5, '#1d1d1f'); grad.addColorStop(1, '#48484a');
   g.fillStyle = grad; g.fillRect(0, 0, width, 70);
   const ranked = first.some(([f]) => f === 'rank');
   g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 24px Sarabun, sans-serif'; g.fillText((kk.page_title || 'Performance Dec26') + ' — ' + name, PAD, 34);
@@ -243,10 +243,10 @@ const decCapture = async (src, name) => {
   let y = HEAD + PAD - 10;
   // group header
   const wFirst = d3.sum(cols.filter((c) => c.left), (c) => c.w), wM = d3.sum(cols.filter((c) => c.grp === 'm'), (c) => c.w), wD = d3.sum(cols.filter((c) => c.grp === 'd'), (c) => c.w);
-  g.fillStyle = '#ffe3e6'; g.fillRect(PAD + wFirst, y - 20, wM, RH); g.fillStyle = '#e8eef8'; g.fillRect(PAD + wFirst + wM, y - 20, wD, RH);
+  g.fillStyle = '#f5f5f7'; g.fillRect(PAD + wFirst, y - 20, wM, RH); g.fillStyle = '#e8f2fd'; g.fillRect(PAD + wFirst + wM, y - 20, wD, RH);
   g.font = '700 14px Sarabun, sans-serif'; g.textAlign = 'center';
-  g.fillStyle = '#9a0019'; g.fillText('เดือน (MTD)', PAD + wFirst + wM / 2, y);
-  g.fillStyle = '#2a5aa8'; g.fillText('วันที่เลือก · ' + (kk.day_label || ''), PAD + wFirst + wM + wD / 2, y);
+  g.fillStyle = '#1d1d1f'; g.fillText('เดือน (MTD)', PAD + wFirst + wM / 2, y);
+  g.fillStyle = '#0071e3'; g.fillText('วันที่เลือก · ' + (kk.day_label || ''), PAD + wFirst + wM + wD / 2, y);
   y += RH;
   const drawRow = (cells, bg, bold) => {
     if (bg) { g.fillStyle = bg; g.fillRect(PAD, y - 20, TW, RH); }
@@ -264,7 +264,7 @@ const decCapture = async (src, name) => {
     g.strokeStyle = '#eee'; g.beginPath(); g.moveTo(PAD, y + 10); g.lineTo(PAD + TW, y + 10); g.stroke();
     y += RH;
   };
-  drawRow(cols.map((c) => [c.t, c.grp === 'd' ? '#2a5aa8' : '#9a0019']), '#fff0f2', true);
+  drawRow(cols.map((c) => [c.t, c.grp === 'd' ? '#0071e3' : '#1d1d1f']), '#f5f5f7', true);
   const col = (v) => (v == null ? '#999' : v >= 100 ? '#1f7a4d' : v >= 80 ? '#a06b00' : '#c8102e');
   const MEDAL = ['🥇', '🥈', '🥉'];
   const nR = rows.filter((r) => !r.total).length;
@@ -279,7 +279,7 @@ const decCapture = async (src, name) => {
       if (c.kind === 'G') return [v == null ? '–' : (v > 0 ? '+' : '') + decN(v), v < 0 ? '#c8102e' : '#1f7a4d'];
       return [v == null ? '–' : decN(v), '#333'];
     });
-    drawRow(cells, r.total ? '#ffe3e6' : i % 2 ? '#fafafa' : null, !!r.total);
+    drawRow(cells, r.total ? '#f5f5f7' : i % 2 ? '#fafafa' : null, !!r.total);
   });
   cv.toBlob((blob) => TK.showShot(blob, 'Dec26_' + (kk.cat_label || 'iPhone').replace(/\W+/g, '') + '_' + name.replace(' × ความจุ', ' x Capacity').replace(/\W+/g, '_') + '_' + (kk.day || '') + '.png'), 'image/png');
 };
@@ -354,8 +354,8 @@ dash.draw('dec-ring', (el) => {
   const R = 52, C = 2 * Math.PI * R;
   const svg = d3.select(el).append('svg').attr('viewBox', '0 0 130 130').attr('width', '100%').attr('height', '100%').attr('role', 'img').attr('aria-label', '%Ach Month ' + decPct(pct));
   const g = svg.append('defs').append('linearGradient').attr('id', 'decring').attr('x1', 0).attr('y1', 0).attr('x2', 1).attr('y2', 1);
-  g.append('stop').attr('offset', 0).attr('stop-color', '#ffffff'); g.append('stop').attr('offset', 1).attr('stop-color', '#ffd0d6');
-  svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R + 9).attr('fill', '#b0001e').attr('stroke', '#fff').attr('stroke-width', 2);
+  g.append('stop').attr('offset', 0).attr('stop-color', '#ffffff'); g.append('stop').attr('offset', 1).attr('stop-color', '#5ac8fa');
+  svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R + 9).attr('fill', '#2c2c2e').attr('stroke', '#fff').attr('stroke-width', 2);
   svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.25)').attr('stroke-width', 12);
   svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R).attr('fill', 'none').attr('stroke', 'url(#decring)').attr('stroke-width', 12)
     .attr('stroke-linecap', 'round').attr('transform', 'rotate(-90 65 65)').attr('stroke-dasharray', C).attr('stroke-dashoffset', C * (1 - Math.min(1, pct / 100)));
@@ -366,7 +366,7 @@ dash.draw('dec-ring', (el) => {
 });
 
 // ===== Trends Daily Sale (stacked bars by model group vs day target) =====
-const DEC_SER_COL = { 'iPhone 18': '#e4002b', 'iPhone N-': '#ffb3bd', iPad: '#e4002b', 'iPad Air': '#ff7a8a', 'iPad mini': '#ffc2ca', 'iPad Pro': '#9a0019', iPhone: '#e4002b' };
+const DEC_SER_COL = { 'iPhone 18': '#1d1d1f', 'iPhone N-': '#c7c7cc', iPad: '#1d1d1f', 'iPad Air': '#0071e3', 'iPad mini': '#86868b', 'iPad Pro': '#d1d1d6', iPhone: '#1d1d1f' };
 dash.draw('dec-trend', (el) => {
   const d = dash.data('dec_trend');
   el.replaceChildren();
@@ -380,7 +380,7 @@ dash.draw('dec-trend', (el) => {
   const x = d3.scaleBand().domain(rows.map((r) => r.date)).range([m.l, W - m.r]).padding(0.18);
   const y = d3.scaleLinear().domain([0, (d3.max(rows, (r) => Math.max(r.total || 0, r.target)) || 1) * 1.15]).nice().range([H - m.b, m.t]);
   const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'ยอดขายรายวันทั้งเดือน แยกกลุ่มรุ่น เทียบ Target วัน');
-  rows.filter((r) => r.we).forEach((r) => svg.append('rect').attr('x', x(r.date) - x.step() * x.paddingInner() / 2).attr('y', m.t - 8).attr('width', x.step()).attr('height', H - m.b - m.t + 8).attr('fill', 'rgba(228,0,43,.06)'));
+  rows.filter((r) => r.we).forEach((r) => svg.append('rect').attr('x', x(r.date) - x.step() * x.paddingInner() / 2).attr('y', m.t - 8).attr('width', x.step()).attr('height', H - m.b - m.t + 8).attr('fill', 'rgba(0,0,0,.035)'));
   svg.append('g').attr('class', 'grid').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat('')).call((g) => g.select('.domain').remove());
   svg.append('g').attr('class', 'axis').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(5).tickFormat(d3.format(','))).call((g) => g.select('.domain').remove());
   svg.append('g').attr('class', 'axis').attr('transform', 'translate(0,' + (H - m.b) + ')').call(d3.axisBottom(x).tickFormat((v) => +v.slice(8, 10)));
@@ -392,7 +392,7 @@ dash.draw('dec-trend', (el) => {
       svg.append('rect').attr('x', x(r.date)).attr('width', x.bandwidth()).attr('y', y(acc + v)).attr('height', y(acc) - y(acc + v)).attr('fill', DEC_SER_COL[s] || '#999').attr('opacity', r.partial ? 0.6 : 1);
       acc += v;
     });
-    svg.append('text').attr('x', x(r.date) + x.bandwidth() / 2).attr('y', y(r.total) - 4).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 700).attr('fill', r.selected ? '#9a0019' : '#222').text(decN(r.total));
+    svg.append('text').attr('x', x(r.date) + x.bandwidth() / 2).attr('y', y(r.total) - 4).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 700).attr('fill', r.selected ? '#0071e3' : '#222').text(decN(r.total));
     if (r.selected) svg.append('rect').attr('x', x(r.date) - 2).attr('width', x.bandwidth() + 4).attr('y', y(r.total) - 1).attr('height', y(0) - y(r.total) + 1).attr('fill', 'none').attr('stroke', '#1f1f1f').attr('stroke-width', 1.5);
   });
   rows.forEach((r) => {

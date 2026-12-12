@@ -10,7 +10,7 @@ import csv
 import json
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
@@ -105,8 +105,13 @@ def build_target(xlsx):
     with open(DATA / 'dec_shops.csv', 'w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)
         w.writerow(['shop_code', 'shop', 'region', 'area', 'type_shop', 'size'])
+        # a shop missing from the list takes the region group most shops of its Area have
+        by_area = defaultdict(Counter)
+        for s in shops.values():
+            if s['shop_code'] in rg: by_area[s['area']][rg[s['shop_code']]] += 1
         for s in sorted(shops.values(), key=lambda s: s['shop_code']):
-            w.writerow([s['shop_code'], s['shop'], rg.get(s['shop_code'], s['zone']), s['area'], s['type_shop'], s['size']])
+            reg = rg.get(s['shop_code']) or (by_area[s['area']].most_common(1)[0][0] if by_area[s['area']] else s['zone'])
+            w.writerow([s['shop_code'], s['shop'], reg, s['area'], s['type_shop'], s['size']])
     with open(DATA / 'dec_target.csv', 'w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)
         w.writerow(['shop_code', 'cat', 'model', 'cap', 'target'])
