@@ -4,7 +4,7 @@
 Object.assign(TK, {
   DEC: {
     weeks: [[1, 8], [9, 15], [16, 22], [23, 31]],
-    share: { IPHONE: [0.25, 0.34, 0.19, 0.22], IPAD: [0.29, 0.24, 0.23, 0.24] },
+    share: { IPHONE: [0.2493, 0.2237, 0.2029, 0.3241], IPAD: [0.29, 0.24, 0.23, 0.24] },
     days: Array.from({ length: 31 }, (_, i) => '2026-12-' + String(i + 1).padStart(2, '0')),
     CATS: ['IPHONE', 'IPAD']
   },
