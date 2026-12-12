@@ -338,3 +338,22 @@ document.querySelectorAll('#dec-line-copy').forEach((btn) => btn.addEventListene
   document.querySelectorAll('#dec-line-ok').forEach((m) => { m.hidden = !ok; });
   document.querySelectorAll('#dec-line-bad').forEach((m) => { m.hidden = ok; });
 }));
+
+// ===== Hero ring on the Dec26 tabs: %Ach Month (Actual MTD vs Target to date) =====
+dash.draw('dec-ring', (el) => {
+  const d = dash.data('dec_kpi'); const row = d.status === 'ok' ? d.data[0] : null;
+  el.replaceChildren();
+  const pct = row ? Math.max(0, row.ach_td || 0) : 0;
+  const R = 52, C = 2 * Math.PI * R;
+  const svg = d3.select(el).append('svg').attr('viewBox', '0 0 130 130').attr('width', '100%').attr('height', '100%').attr('role', 'img').attr('aria-label', '%Ach Month ' + decPct(pct));
+  const g = svg.append('defs').append('linearGradient').attr('id', 'decring').attr('x1', 0).attr('y1', 0).attr('x2', 1).attr('y2', 1);
+  g.append('stop').attr('offset', 0).attr('stop-color', '#ffffff'); g.append('stop').attr('offset', 1).attr('stop-color', '#ffd0d6');
+  svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R + 9).attr('fill', '#b0001e').attr('stroke', '#fff').attr('stroke-width', 2);
+  svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.25)').attr('stroke-width', 12);
+  svg.append('circle').attr('cx', 65).attr('cy', 65).attr('r', R).attr('fill', 'none').attr('stroke', 'url(#decring)').attr('stroke-width', 12)
+    .attr('stroke-linecap', 'round').attr('transform', 'rotate(-90 65 65)').attr('stroke-dasharray', C).attr('stroke-dashoffset', C * (1 - Math.min(1, pct / 100)));
+  if (!row) { svg.append('text').attr('x', 65).attr('y', 70).attr('text-anchor', 'middle').text(d.status === 'error' ? '!' : '—'); return; }
+  svg.append('text').attr('x', 65).attr('y', 62).attr('text-anchor', 'middle').attr('font-size', 24).attr('font-weight', 700).text(decPct(row.ach_td));
+  svg.append('text').attr('x', 65).attr('y', 82).attr('text-anchor', 'middle').attr('font-size', 11).attr('opacity', .9).text(decN(row.a_m) + ' / ' + decN(row.t_td));
+  svg.append('text').attr('x', 65).attr('y', 97).attr('text-anchor', 'middle').attr('font-size', 9).attr('opacity', .75).text('%Ach Month');
+});

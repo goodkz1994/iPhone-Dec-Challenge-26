@@ -137,6 +137,8 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 .tk-phones { width: 340px; height: auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,.35)); }
 .tk-ring { width: 130px; height: 130px; }
 .tk-ring text { fill: #fff; font-family: 'Sarabun', sans-serif; }
+.tk:not(:has(.tk-page[data-period="dec"].is-on)) .dec-hero, .tk:not(:has(.tk-page[data-period="dec"].is-on)) #dec-ring { display: none; }
+.tk:has(.tk-page[data-period="dec"].is-on) .ch-hero, .tk:has(.tk-page[data-period="dec"].is-on) #challenge-ring { display: none; }
 .tk-pages { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .tk-page { font-family: 'Sarabun', sans-serif; font-size: var(--tk-body); font-weight: 700; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 8px 18px; border-radius: 14px; border: 2px solid rgba(255,255,255,.5); background: rgba(0,0,0,.18); color: #fff; cursor: pointer; line-height: 1.25; }
 .tk-page small { font-size: var(--tk-cap); font-weight: 400; opacity: .85; }
@@ -215,13 +217,19 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 <div id="dash-root">
 <div class="tk">
   <header class="tk-head tk-hero" id="header">
-    <div class="tk-hero-text">
+    <div class="tk-hero-text dec-hero">
+      <p class="tk-kicker">Performance · Retail WW · Dec 2026</p>
+      <h1 class="tk-title"><span data-draw="num" data-source="dec_kpi" data-field="page_title" data-row="0" data-fmt="text">—</span> — <span data-draw="num" data-source="dec_kpi" data-field="day_label" data-row="0" data-fmt="text">—</span></h1>
+      <p class="tk-sub">ข้อมูล ณ <span data-draw="num" data-source="dec_kpi" data-field="asof_label" data-row="0" data-fmt="text">—</span> น. · Target เดือน <span data-draw="num" data-source="dec_kpi" data-field="t_m" data-row="0">—</span> · Actual MTD <span data-draw="num" data-source="dec_kpi" data-field="a_m" data-row="0">—</span> · <span data-draw="num" data-source="dec_kpi" data-field="week" data-row="0" data-fmt="text">—</span></p>
+    </div>
+    <div class="tk-hero-text ch-hero">
       <p class="tk-kicker">Game Plan iPhone · WW · 5 – 11 Dec 2026</p>
       <h1 class="tk-title">iPhone Dec Challenge — <span data-draw="num" data-source="kpi" data-field="day_label" data-row="0" data-fmt="text">—</span></h1>
       <p class="tk-sub">Weekend 5–7 Dec เป้า 650/วัน · Weekday 8–11 Dec เป้า 390/วัน · ข้อมูล ณ <span data-draw="num" data-source="kpi" data-field="asof_label" data-row="0" data-fmt="text">—</span></p>
     </div>
     <div class="tk-hero-side">
       <div class="tk-ring" id="challenge-ring" data-draw="ring" data-source="kpi3"></div>
+      <div class="tk-ring" id="dec-ring" data-draw="dec-ring"></div>
       <svg class="tk-phones" viewBox="0 0 360 250" role="img" aria-label="ภาพประกอบโทรศัพท์ 3 รุ่น: Duo, 18 Pro Max, 18 Pro">
         <defs>
           <linearGradient id="tkScr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5c6c"/><stop offset=".55" stop-color="#e4002b"/><stop offset="1" stop-color="#7a0014"/></linearGradient>
