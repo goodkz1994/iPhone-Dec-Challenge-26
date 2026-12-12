@@ -35,7 +35,7 @@ const decTone = (v) => (v == null ? '' : v >= 100 ? 'g' : v >= 80 ? 'a' : 'r');
 const DEC_COLS = [
   ['t_m', 'Target เดือน', 'T', 'm'], ['t_td', 'Target ถึงวันที่', 'T', 'm'], ['a_m', 'Actual MTD', 'N', 'm'], ['ach_td', '%Ach ถึงวันที่', 'P', 'm'],
   ['ach_m', '%Ach เดือน', 'p', 'm'], ['rr_m', 'Runrate', 'N', 'm'], ['rr_m_pct', '%Runrate', 'P', 'm'],
-  ['t_d', 'Target วัน', 'T', 'd'], ['a_d', 'Actual วัน', 'N', 'd'], ['ach_d', '%Ach วัน', 'P', 'd'], ['rr_d', 'Runrate วัน', 'N', 'd'], ['rr_d_pct', '%Runrate วัน', 'P', 'd']
+  ['t_d', 'Target วัน', 'T', 'd'], ['a_d', 'Actual วัน', 'N', 'd'], ['ach_d', '%Ach วัน', 'P', 'd'], ['gap_d', 'Gap วัน', 'G', 'd']
 ];
 const decCell = (tr, r, [f, , kind, grp]) => {
   const td = document.createElement('td'); td.className = grp === 'd' ? 'dec-d' : '';
@@ -43,6 +43,7 @@ const decCell = (tr, r, [f, , kind, grp]) => {
   if (kind === 'P') { const s = document.createElement('span'); s.className = 'tk-pill ' + decTone(v); s.textContent = decPct(v); td.append(s); }
   else if (kind === 'p') { td.textContent = decPct(v); td.classList.add('dim'); }
   else if (kind === 'T') td.textContent = decT(v);
+  else if (kind === 'G') { td.textContent = v == null ? '–' : (v > 0 ? '+' : '') + decN(v); td.className += v < 0 ? ' tk-bad' : ' tk-good'; }
   else td.textContent = v == null ? '–' : decN(v);
   tr.append(td);
 };
@@ -71,7 +72,7 @@ dash.draw('dec-table', (el) => {
   const h1 = document.createElement('tr'), h2 = document.createElement('tr');
   const th0 = document.createElement('th'); th0.colSpan = first.length; th0.className = 'l'; h1.append(th0);
   const g1 = document.createElement('th'); g1.colSpan = 7; g1.textContent = 'เดือน (MTD)'; g1.className = 'dec-gm';
-  const g2 = document.createElement('th'); g2.colSpan = 5; g2.textContent = 'วันที่เลือก'; g2.className = 'dec-gd';
+  const g2 = document.createElement('th'); g2.colSpan = DEC_COLS.filter((c) => c[3] === 'd').length; g2.textContent = 'วันที่เลือก'; g2.className = 'dec-gd';
   h1.append(g1, g2);
   first.forEach(([, t]) => { const th = document.createElement('th'); th.className = 'l'; th.textContent = t; h2.append(th); });
   DEC_COLS.forEach(([, t, , g]) => { const th = document.createElement('th'); th.textContent = t; if (g === 'd') th.className = 'dec-d'; h2.append(th); });
@@ -268,6 +269,7 @@ const decCapture = async (src, name) => {
       if (c.kind === 'P') return [decPct(v), col(v)];
       if (c.kind === 'p') return [decPct(v), '#777'];
       if (c.kind === 'T') return [decT(v), '#333'];
+      if (c.kind === 'G') return [v == null ? '–' : (v > 0 ? '+' : '') + decN(v), v < 0 ? '#c8102e' : '#1f7a4d'];
       return [v == null ? '–' : decN(v), '#333'];
     });
     drawRow(cells, r.total ? '#ffe3e6' : i % 2 ? '#fafafa' : null, !!r.total);
