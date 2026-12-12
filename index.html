@@ -85,10 +85,16 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
 .tk:has(.tk-page.is-on[data-period="wd"]) .tk-pl-wd { display: inline; }
 /* ---- 📱 Daily iPhone & iPad Dec26 tab ---- */
 .tk:not(:has(.tk-page[data-period="dec"].is-on)) > .dec { display: none; }
-.tk:has(.tk-page[data-period="dec"].is-on) > section:not(.dec), .tk:has(.tk-page[data-period="dec"].is-on) #day-tabs, .tk:has(.tk-page[data-period="dec"].is-on) > .tk-linebox { display: none; }
+.tk:has(.tk-page[data-period="dec"].is-on) > section:not(.dec), .tk:has(.tk-page[data-period="dec"].is-on) #day-tabs, .tk:has(.tk-page[data-period="dec"].is-on) > .tk-linebox:not(.dec) { display: none; }
 .tk-segd { font-family: 'Sarabun', sans-serif; font-size: var(--tk-body); font-weight: 700; border: 0; background: #fff; color: #c8102e; padding: 6px 18px; cursor: pointer; }
 .tk-segd + .tk-segd { border-left: 2px solid #e4002b; }
 .tk-segd.is-on { background: #e4002b; color: #fff; }
+.tk-segr { font-family: 'Sarabun', sans-serif; font-size: var(--tk-cap); font-weight: 700; border: 0; background: #fff; color: #c8102e; padding: 6px 14px; cursor: pointer; }
+.tk-segr + .tk-segr { border-left: 2px solid #e4002b; }
+.tk-segr.is-on { background: #e4002b; color: #fff; }
+.dec-table td.dec-rk { text-align: center; font-weight: 700; width: 36px; }
+.dec-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.dec-bar .tk-filters { margin: 0; }
 .dec-ctrl { align-items: center; gap: 10px; flex-wrap: wrap; }
 .dec-lab { display: inline-flex; align-items: center; gap: 6px; font-size: var(--tk-cap); color: #555; }
 .dec-kgrid { display: grid; grid-template-columns: 5fr 4fr; gap: 16px; }
@@ -262,7 +268,8 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
       <button class="tk-page" type="button" data-period="we">Weekend 5–7 Dec<small>เป้า 650/วัน</small></button>
       <button class="tk-page" type="button" data-period="wd">Weekday 8–11 Dec<small>เป้า 390/วัน</small></button>
       <button class="tk-page" type="button" data-period="ms">📊 สรุปรายรุ่น<small>รายวัน 5–11 Dec</small></button>
-      <button class="tk-page" type="button" data-period="dec">📱 iPhone &amp; iPad<small>Daily Dec26</small></button>
+      <button class="tk-page" type="button" data-period="dec" data-dcat="IPHONE">📱 Performance iPhone<small>Dec26</small></button>
+      <button class="tk-page" type="button" data-period="dec" data-dcat="IPAD">📱 Performance iPad<small>Dec26</small></button>
     </div>
     <div class="tk-tabs" id="day-tabs" role="group" aria-label="เลือกวัน">
       <button class="tk-tab" type="button" data-day="2026-12-01">Tue 1 Dec</button>
@@ -392,15 +399,25 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
     </div>
   </details>
 
+  <details class="tk-linebox dec" id="dec-line-box">
+    <summary>💬 Text for LINE</summary>
+    <div class="tk-linepanel">
+      <p class="tk-note">สรุปวันที่เลือก + MTD ตามตัวกรอง (Region / Area / Type Shop) กดคัดลอกแล้ววางใน LINE ได้เลย</p>
+      <div class="tk-filters">
+        <div class="tk-seg" role="group" aria-label="TOP 3 / BOTTOM 3 ในข้อความ เรียงตาม"><button class="tk-segr" type="button" data-drank="day">%ACH Day</button><button class="tk-segr" type="button" data-drank="m">%ACH Month</button></div>
+        <button class="tk-btn" type="button" id="dec-line-copy">📋 คัดลอกข้อความ</button>
+        <p class="tk-msg ok tk-small" id="dec-line-ok" hidden>คัดลอกแล้ว</p>
+        <p class="tk-msg bad tk-small" id="dec-line-bad" hidden>คัดลอกอัตโนมัติไม่ได้ ให้ลากเลือกข้อความด้านล่างแล้วคัดลอกเอง</p>
+      </div>
+      <pre class="tk-line" data-draw="dec-line"></pre>
+    </div>
+  </details>
+
   <section class="tk-card dec" id="dec-head">
-    <h2 class="tk-h2">📱 Daily iPhone &amp; iPad · Dec 2026</h2>
+    <h2 class="tk-h2">📱 <span data-draw="num" data-source="dec_kpi" data-field="page_title" data-row="0" data-fmt="text">—</span></h2>
     <p class="tk-note">ข้อมูล ณ <span data-draw="num" data-source="dec_kpi" data-field="asof_label" data-row="0" data-fmt="text">—</span> น. · วันที่เลือก <span data-draw="num" data-source="dec_kpi" data-field="day_label" data-row="0" data-fmt="text">—</span> (<span data-draw="num" data-source="dec_kpi" data-field="week" data-row="0" data-fmt="text">—</span>) · มุมมอง <b><span data-draw="num" data-source="dec_kpi" data-field="cat_label" data-row="0" data-fmt="text">—</span></b> · <span data-draw="num" data-source="dec_kpi" data-field="scope" data-row="0" data-fmt="text">—</span></p>
     <div class="tk-filters dec-ctrl">
-      <div class="tk-seg dec-seg" role="group" aria-label="เลือกสินค้า">
-        <button class="tk-segd" type="button" data-dcat="IPHONE">iPhone</button>
-        <button class="tk-segd" type="button" data-dcat="IPAD">iPad</button>
-        <button class="tk-segd" type="button" data-dcat="ALL">รวม</button>
-      </div>
+      <div class="tk-seg" role="group" aria-label="Rank ตาม"><button class="tk-segr" type="button" data-drank="day">Rank ตาม %ACH Day</button><button class="tk-segr" type="button" data-drank="m">Rank ตาม %ACH Month</button></div>
       <label class="dec-lab">วันที่ <select data-draw="dec-sel" data-kind="day" aria-label="วันที่"></select></label>
       <label class="dec-lab">Region <select data-draw="dec-sel" data-kind="region" aria-label="Region"></select></label>
       <label class="dec-lab">Area <select data-draw="dec-sel" data-kind="area" aria-label="Area"></select></label>
@@ -447,30 +464,33 @@ body { margin: 0; background: #faf7f7; color: var(--color-fg); }
   </section>
 
   <section class="tk-card dec" id="dec-region">
-    <h2 class="tk-h2">By Region</h2>
+    <div class="dec-bar"><h2 class="tk-h2">By Region</h2><div class="tk-filters"><div class="tk-seg" role="group" aria-label="Rank ตาม"><button class="tk-segr" type="button" data-drank="day">Rank ตาม %ACH Day</button><button class="tk-segr" type="button" data-drank="m">Rank ตาม %ACH Month</button></div><button class="tk-btn" type="button" id="dec-cap-region">📷 Capture By Region</button></div></div>
     <div class="tk-wrap" data-draw="dec-table" data-source="dec_region"></div>
-    <h2 class="tk-h2" style="margin-top:14px">By Type Shop</h2>
+    <div class="dec-bar" style="margin-top:14px"><h2 class="tk-h2">By Type Shop</h2><div class="tk-filters"><button class="tk-btn" type="button" id="dec-cap-type">📷 Capture By Type Shop</button></div></div>
     <div class="tk-wrap" data-draw="dec-table" data-source="dec_type"></div>
   </section>
 
   <section class="tk-card dec" id="dec-area">
-    <h2 class="tk-h2">By Area</h2>
-    <p class="tk-note">เรียงตาม %Ach ถึงวันที่ (Actual MTD ÷ Target ถึงวันที่ตาม 8-7-7-9)</p>
+    <div class="dec-bar"><h2 class="tk-h2">By Area</h2><div class="tk-filters"><div class="tk-seg" role="group" aria-label="Rank ตาม"><button class="tk-segr" type="button" data-drank="day">Rank ตาม %ACH Day</button><button class="tk-segr" type="button" data-drank="m">Rank ตาม %ACH Month</button></div><button class="tk-btn" type="button" id="dec-cap-area">📷 Capture By Area</button></div></div>
+    <p class="tk-note">Rank ตาม %ACH Day = Actual วันที่เลือก ÷ Target วัน · %ACH Month = Actual MTD ÷ Target ถึงวันที่ (8-7-7-9) · 🥇🥈🥉 = TOP 3</p>
     <div class="tk-wrap" data-draw="dec-table" data-source="dec_area"></div>
   </section>
 
   <section class="tk-card dec" id="dec-model">
-    <h2 class="tk-h2">By Model</h2>
+    <div class="dec-bar"><h2 class="tk-h2">By Model</h2><div class="tk-filters"><button class="tk-btn" type="button" id="dec-cap-family">📷 Capture By Model</button></div></div>
     <div class="tk-wrap" data-draw="dec-table" data-source="dec_family"></div>
-    <h2 class="tk-h2" style="margin-top:14px">By Model × ความจุ</h2>
+    <div class="dec-bar" style="margin-top:14px"><h2 class="tk-h2">By Model × ความจุ</h2><div class="tk-filters"><button class="tk-btn" type="button" id="dec-cap-model">📷 Capture By Model × ความจุ</button></div></div>
     <p class="tk-note">รุ่น/ความจุที่ไม่มีใน Target จะมี Target เป็น 0 แต่ยังนับยอดขาย</p>
     <div class="tk-wrap" data-draw="dec-table" data-source="dec_model"></div>
   </section>
 
   <section class="tk-card dec" id="dec-shop">
-    <h2 class="tk-h2">By Shop</h2>
+    <div class="dec-bar"><h2 class="tk-h2">By Shop</h2><div class="tk-filters"><div class="tk-seg" role="group" aria-label="Rank ตาม"><button class="tk-segr" type="button" data-drank="day">Rank ตาม %ACH Day</button><button class="tk-segr" type="button" data-drank="m">Rank ตาม %ACH Month</button></div></div></div>
     <div class="tk-filters">
+      <label class="dec-lab">Area <select data-draw="dec-shop-sel" data-kind="area" aria-label="Area ของตารางร้าน"></select></label>
+      <label class="dec-lab">Type Shop <select data-draw="dec-shop-sel" data-kind="type" aria-label="Type Shop ของตารางร้าน"></select></label>
       <input class="tk-search" id="dec-q" type="search" placeholder="ค้นหาชื่อร้าน / รหัสร้าน" aria-label="ค้นหาร้าน">
+      <button class="tk-btn" type="button" id="dec-cap-shop">📷 Capture By Shop</button>
       <button class="tk-btn" type="button" id="dec-shop-export">⬇ Export CSV</button>
     </div>
     <div class="tk-wrap dec-tall" data-draw="dec-table" data-source="dec_shop"></div>

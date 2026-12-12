@@ -47,18 +47,19 @@ const decCell = (tr, r, [f, , kind, grp]) => {
   tr.append(td);
 };
 const DEC_FIRST = {
-  dec_region: [['label', 'Region']],
-  dec_area: [['label', 'Area'], ['region', 'Region']],
-  dec_type: [['label', 'Type Shop']],
-  dec_shop: [['label', 'Shop'], ['area', 'Area'], ['type_shop', 'Type']],
+  dec_region: [['rank', '#'], ['label', 'Region']],
+  dec_area: [['rank', '#'], ['label', 'Area'], ['region', 'Region']],
+  dec_type: [['rank', '#'], ['label', 'Type Shop']],
+  dec_shop: [['rank', '#'], ['label', 'Shop'], ['area', 'Area'], ['type_shop', 'Type']],
   dec_family: [['label', 'รุ่น']],
   dec_model: [['label', 'รุ่น × ความจุ']]
 };
 const decRowsOf = (src, d) => {
   if (src !== 'dec_shop') return d.data;
-  const q = TK.state.decq.trim().toLowerCase();
-  return d.data.filter((r) => r.total || !q || String(r.label).toLowerCase().includes(q) || String(r.shop_code).includes(q));
+  const q = TK.state.decq.trim().toLowerCase(), A = TK.state.decArea || '', T = TK.state.decType || '';
+  return d.data.filter((r) => r.total || ((!q || String(r.label).toLowerCase().includes(q) || String(r.shop_code).includes(q)) && (!A || r.area === A) && (!T || r.type_shop === T)));
 };
+const decFirst = (src) => DEC_FIRST[src];
 dash.draw('dec-table', (el) => {
   const src = el.dataset.source;
   const d = dash.data(src);
@@ -79,7 +80,11 @@ dash.draw('dec-table', (el) => {
   const rows = decRowsOf(src, d);
   rows.forEach((r) => {
     const tr = document.createElement('tr'); tr.dataset.key = r.key; if (r.total) tr.className = 'tot';
-    first.forEach(([f], i) => { const td = document.createElement('td'); td.className = 'l' + (i ? ' dim' : ''); td.textContent = r[f] == null ? '' : String(r[f]); tr.append(td); });
+    first.forEach(([f]) => {
+      const td = document.createElement('td'); td.className = 'l' + (['region', 'area', 'type_shop'].includes(f) ? ' dim' : f === 'rank' ? ' dec-rk' : '');
+      td.textContent = f === 'rank' ? (r.total || r.rank == null ? '' : r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : String(r.rank)) : r[f] == null ? '' : String(r[f]);
+      tr.append(td);
+    });
     DEC_COLS.forEach((c) => decCell(tr, r, c));
     body.append(tr);
   });
@@ -179,4 +184,153 @@ document.querySelectorAll('#dec-shop-export').forEach((btn) => btn.addEventListe
   const esc = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = [cols.map((c) => esc(c[1])).join(',')].concat(decRowsOf('dec_shop', d).map((r) => cols.map(([f]) => esc(r[f])).join(',')));
   try { const dl = await claude.use('downloads'); if (dl) await dl.save({ filename: 'Dec26_' + (kk.cat_label || 'iPhone').replace(/\W+/g, '') + '_By_Shop_' + (kk.day || '') + '.csv', data: '﻿' + lines.join('\n') }); } catch (e) { /* declined or unavailable */ }
+}));
+
+// ===== Rank toggle (%Ach Day / %Ach Month), shared by the tables, captures and Text for LINE =====
+const decRankSync = () => {
+  const m = (dash.params() || {}).drank === 'm' ? 'm' : 'day';
+  document.querySelectorAll('.tk-segr').forEach((b) => {
+    const on = b.dataset.drank === m;
+    b.className = 'tk-segr' + (on ? ' is-on' : '');
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+};
+dash.onData(decRankSync);
+document.querySelectorAll('.tk-segr').forEach((b) => b.addEventListener('click', () => { dash.setParams({ drank: b.dataset.drank }); decRankSync(); }));
+
+// ===== By Shop: Area / Type Shop filters (only this table) =====
+TK.state.decArea = TK.state.decArea || ''; TK.state.decType = TK.state.decType || '';
+dash.draw('dec-shop-sel', (sel) => {
+  const d = dash.data('dec_shop');
+  const kind = sel.dataset.kind, f = kind === 'area' ? 'area' : 'type_shop', st = kind === 'area' ? 'decArea' : 'decType';
+  const vals = d.status === 'ok' ? [...new Set(d.data.filter((r) => !r.total).map((r) => r[f]).filter(Boolean))].sort() : [];
+  if (TK.state[st] && !vals.includes(TK.state[st])) TK.state[st] = '';
+  sel.replaceChildren(new Option(kind === 'area' ? 'ทุก Area' : 'ทุก Type Shop', ''), ...vals.map((v) => new Option(v, v)));
+  sel.value = TK.state[st];
+  sel.onchange = () => { TK.state[st] = sel.value; dash.draw('dec-table'); };
+});
+
+// ===== Capture a table as a picture (copied to the clipboard, ready to paste in LINE) =====
+const DEC_CAP_W = { rank: 46, label: 230, region: 80, area: 190, type_shop: 110 };
+const decCapture = async (src, name) => {
+  const d = dash.data(src);
+  if (d.status !== 'ok' || !TK.showShot) return;
+  const k = dash.data('dec_kpi'); const kk = k.status === 'ok' && k.data[0] ? k.data[0] : {};
+  const rows = decRowsOf(src, d);
+  try { await document.fonts.load('600 16px Sarabun'); } catch (e) { /* system font */ }
+  const first = decFirst(src);
+  const cols = first.map(([f, t]) => ({ f, t, w: f === 'label' && src === 'dec_shop' ? 260 : DEC_CAP_W[f] || 120, left: true }))
+    .concat(DEC_COLS.map(([f, t, kind, grp]) => ({ f, t, kind, grp, w: f === 'ach_m' ? 82 : 96, left: false })));
+  const RH = 30, HEAD = 96, PAD = 20, TW = d3.sum(cols, (c) => c.w);
+  const width = TW + PAD * 2, height = HEAD + RH * (rows.length + 2) + PAD * 2;
+  const s = 2, cv = document.createElement('canvas'); cv.width = width * s; cv.height = height * s;
+  const g = cv.getContext('2d'); g.scale(s, s);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, width, height);
+  const grad = g.createLinearGradient(0, 0, width, 0); grad.addColorStop(0, '#9a0019'); grad.addColorStop(.5, '#e4002b'); grad.addColorStop(1, '#ff4d5e');
+  g.fillStyle = grad; g.fillRect(0, 0, width, 70);
+  const ranked = first.some(([f]) => f === 'rank');
+  g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 24px Sarabun, sans-serif'; g.fillText((kk.page_title || 'Performance Dec26') + ' — ' + name, PAD, 34);
+  g.font = '400 15px Sarabun, sans-serif';
+  g.fillText('วันที่ ' + (kk.day_label || '') + ' (' + (kk.week || '') + ') · ข้อมูล ณ ' + (kk.asof_label || '') + ' น. · ' + (kk.scope || '') + (ranked ? ' · Rank ตาม ' + (kk.rank_label || '%Ach Day') : '') + ' · ' + (rows.length - 1) + ' แถว', PAD, 58);
+  let y = HEAD + PAD - 10;
+  // group header
+  const wFirst = d3.sum(cols.filter((c) => c.left), (c) => c.w), wM = d3.sum(cols.filter((c) => c.grp === 'm'), (c) => c.w), wD = d3.sum(cols.filter((c) => c.grp === 'd'), (c) => c.w);
+  g.fillStyle = '#ffe3e6'; g.fillRect(PAD + wFirst, y - 20, wM, RH); g.fillStyle = '#e8eef8'; g.fillRect(PAD + wFirst + wM, y - 20, wD, RH);
+  g.font = '700 14px Sarabun, sans-serif'; g.textAlign = 'center';
+  g.fillStyle = '#9a0019'; g.fillText('เดือน (MTD)', PAD + wFirst + wM / 2, y);
+  g.fillStyle = '#2a5aa8'; g.fillText('วันที่เลือก · ' + (kk.day_label || ''), PAD + wFirst + wM + wD / 2, y);
+  y += RH;
+  const drawRow = (cells, bg, bold) => {
+    if (bg) { g.fillStyle = bg; g.fillRect(PAD, y - 20, TW, RH); }
+    let x = PAD;
+    cells.forEach(([t, color], i) => {
+      const c = cols[i];
+      if (!bg && c.grp === 'd') { g.fillStyle = '#f5f8fd'; g.fillRect(x, y - 20, c.w, RH); }
+      g.fillStyle = color || '#333'; g.font = (bold ? '700 ' : '400 ') + '14px Sarabun, sans-serif';
+      g.textAlign = c.left ? 'left' : 'right';
+      let s2 = String(t);
+      while (c.left && g.measureText(s2).width > c.w - 10 && s2.length > 3) s2 = s2.slice(0, -2) + '…';
+      g.fillText(s2, c.left ? x + 6 : x + c.w - 8, y);
+      x += c.w;
+    });
+    g.strokeStyle = '#eee'; g.beginPath(); g.moveTo(PAD, y + 10); g.lineTo(PAD + TW, y + 10); g.stroke();
+    y += RH;
+  };
+  drawRow(cols.map((c) => [c.t, c.grp === 'd' ? '#2a5aa8' : '#9a0019']), '#fff0f2', true);
+  const col = (v) => (v == null ? '#999' : v >= 100 ? '#1f7a4d' : v >= 80 ? '#a06b00' : '#c8102e');
+  const MEDAL = ['🥇', '🥈', '🥉'];
+  const nR = rows.filter((r) => !r.total).length;
+  rows.forEach((r, i) => {
+    const cells = cols.map((c) => {
+      const v = r[c.f];
+      if (c.f === 'rank') return [r.total ? '' : r.rank <= 3 ? MEDAL[r.rank - 1] : r.rank > nR - 3 && nR > 6 ? '🔻' + r.rank : String(r.rank), '#333'];
+      if (c.left) return [v == null ? '' : v, '#222'];
+      if (c.kind === 'P') return [decPct(v), col(v)];
+      if (c.kind === 'p') return [decPct(v), '#777'];
+      if (c.kind === 'T') return [decT(v), '#333'];
+      return [v == null ? '–' : decN(v), '#333'];
+    });
+    drawRow(cells, r.total ? '#ffe3e6' : i % 2 ? '#fafafa' : null, !!r.total);
+  });
+  cv.toBlob((blob) => TK.showShot(blob, 'Dec26_' + (kk.cat_label || 'iPhone').replace(/\W+/g, '') + '_' + name.replace(' × ความจุ', ' x Capacity').replace(/\W+/g, '_') + '_' + (kk.day || '') + '.png'), 'image/png');
+};
+[['#dec-cap-region', 'dec_region', 'By Region'], ['#dec-cap-type', 'dec_type', 'By Type Shop'], ['#dec-cap-area', 'dec_area', 'By Area'],
+  ['#dec-cap-family', 'dec_family', 'By Model'], ['#dec-cap-model', 'dec_model', 'By Model × ความจุ'], ['#dec-cap-shop', 'dec_shop', 'By Shop']]
+  .forEach(([id, src, name]) => document.querySelectorAll(id).forEach((b) => b.addEventListener('click', () => decCapture(src, name))));
+
+// ===== Text for LINE =====
+const decLineText = () => {
+  const get = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
+  const kpi = get('dec_kpi'), reg = get('dec_region'), area = get('dec_area'), fam = get('dec_family');
+  if (!kpi || !kpi[0] || !reg || !area || !fam) return null;
+  const k = kpi[0], byDay = k.rank !== 'm';
+  const n = (v) => decN(Math.round(v || 0)), sg = (v) => (v > 0 ? '+' : v < 0 ? '-' : '') + decN(Math.abs(Math.round(v || 0)));
+  const ach = (r) => (byDay ? r.ach_d : r.ach_td);
+  const pair = (r) => (byDay ? n(r.a_d) + ' / ' + decT(r.t_d) : n(r.a_m) + ' / ' + n(r.t_td)) + ' = ' + decPct(ach(r));
+  const L = [];
+  L.push('📱 ' + k.page_title + ' — ' + k.day_label);
+  L.push('Data as of ' + k.asof_label + ' น. · ' + k.week + (k.scope && k.scope.indexOf('ทั้งหมด') !== 0 ? ' · ' + k.scope : ''));
+  L.push('');
+  L.push('🎯 วันนี้: Target ' + n(k.t_d) + ' · Actual ' + n(k.a_d));
+  L.push('%Ach Day ' + decPct(k.ach_d) + ' · Gap ' + sg(k.a_d - k.t_d));
+  if (k.partial) L.push('Runrate วัน ' + n(k.rr_d) + ' (' + decPct(k.rr_d_pct) + ')');
+  L.push('');
+  L.push('🗓 เดือน Dec: Target ' + n(k.t_m) + ' · Actual MTD ' + n(k.a_m));
+  L.push('Target ถึงวันที่ ' + n(k.t_td) + ' · %Ach Month ' + decPct(k.ach_td) + ' · Gap ' + sg(k.gap_td));
+  L.push('Runrate ' + n(k.rr_m) + ' (' + decPct(k.rr_m_pct) + ') · ต้องขาย/วัน ' + n(k.need_per_day));
+  L.push('');
+  L.push('📍 Region (' + (byDay ? 'วันนี้' : 'MTD') + ')');
+  reg.filter((r) => !r.total).forEach((r) => L.push(r.label + ': ' + pair(r)));
+  const ar = area.filter((r) => !r.total && ach(r) != null);
+  if (ar.length) {
+    L.push('');
+    L.push('▲ TOP 3 Area (' + k.rank_label + ')');
+    ar.slice(0, 3).forEach((r) => L.push(r.rank + '. ' + r.label + ' ' + pair(r).replace(' / ', '/')));
+    if (ar.length >= 6) {
+      L.push('');
+      L.push('▼ BOTTOM 3 Area (' + k.rank_label + ')');
+      ar.slice(-3).reverse().forEach((r) => L.push(r.rank + '. ' + r.label + ' ' + pair(r).replace(' / ', '/')));
+    }
+  }
+  const fm = fam.filter((r) => !r.total && (byDay ? r.t_d > 0 || r.a_d > 0 : r.t_td > 0 || r.a_m > 0));
+  if (fm.length) {
+    L.push('');
+    L.push('📦 By Model (' + (byDay ? 'วันนี้' : 'MTD') + ')');
+    fm.forEach((r) => L.push(r.label + ': ' + pair(r)));
+  }
+  return L.join('\n');
+};
+dash.draw('dec-line', (el) => { el.textContent = decLineText() || 'กำลังโหลด…'; });
+document.querySelectorAll('#dec-line-box').forEach((box) => box.addEventListener('toggle', () => { if (box.open) dash.draw('dec-line'); }));
+document.querySelectorAll('#dec-line-copy').forEach((btn) => btn.addEventListener('click', async () => {
+  const text = decLineText(); if (!text) return;
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    ta.remove();
+  }
+  document.querySelectorAll('#dec-line-ok').forEach((m) => { m.hidden = !ok; });
+  document.querySelectorAll('#dec-line-bad').forEach((m) => { m.hidden = ok; });
 }));

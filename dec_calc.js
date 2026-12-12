@@ -13,7 +13,7 @@ Object.assign(TK, {
   decCumShare(cat, d) { return d3.sum(TK.DEC.days.filter((x) => x <= d), (x) => TK.decDayShare(cat, x)); },
   decP() {
     const p = dash.params() || {};
-    return { cat: ['IPHONE', 'IPAD', 'ALL'].includes(p.dcat) ? p.dcat : 'IPHONE', day: p.dday || '', region: p.dregion || '', area: p.darea || '', type: p.dtype || '' };
+    return { cat: ['IPHONE', 'IPAD', 'ALL'].includes(p.dcat) ? p.dcat : 'IPHONE', day: p.dday || '', region: p.dregion || '', area: p.darea || '', type: p.dtype || '', rank: p.drank === 'm' ? 'm' : 'day' };
   },
   // Filters the rows once per parameter set; every Dec26 calc uses the same result
   decPrep(sales, target, shops, meta) {
@@ -89,6 +89,8 @@ dash.calc('dec_kpi', {
       day_label: TK.DOW[d.getUTCDay()] + ' ' + d.getUTCDate() + ' Dec', week: 'W' + (TK.decWeek(X.day) + 1),
       asof_label: X.asof.slice(8, 10) + '/' + X.asof.slice(5, 7) + ' ' + X.asof.slice(11, 16),
       cat_label: X.P.cat === 'ALL' ? 'iPhone + iPad' : X.P.cat === 'IPAD' ? 'iPad' : 'iPhone',
+      page_title: 'Performance ' + (X.P.cat === 'ALL' ? 'iPhone + iPad' : X.P.cat === 'IPAD' ? 'iPad' : 'iPhone') + ' Dec26',
+      rank: X.P.rank, rank_label: X.P.rank === 'm' ? '%Ach Month' : '%Ach Day',
       scope: [X.P.region, X.P.area, X.P.type].filter(Boolean).join(' · ') || 'ทั้งหมด (Retail WW)',
       need_per_day: Math.max(0, Math.ceil((tot.t_m - tot.a_m) / Math.max(1, 31 - +X.day.slice(8, 10) + (X.partial ? 1 - X.frac : 0)))),
       unmapped: X.unmapped,
@@ -152,7 +154,10 @@ const decDim = (id, title, keyOf, extra, sortBy) => dash.calc(id, {
   fn: (sales, target, shops, meta) => {
     const X = TK.decPrep(sales, target, shops, meta);
     const { rows, tot } = TK.decGroup(X, (r) => keyOf(r, X), extra ? (r) => extra(r, X) : null);
-    rows.sort(sortBy || ((a, b) => (b.ach_td ?? -1) - (a.ach_td ?? -1) || b.a_m - a.a_m));
+    // Rank toggle: %Ach Day (actual of the selected day vs its target) or %Ach Month (Actual MTD vs target to date)
+    const byDay = X.P.rank !== 'm';
+    rows.sort(sortBy || (byDay ? ((a, b) => (b.ach_d ?? -1) - (a.ach_d ?? -1) || b.a_d - a.a_d) : ((a, b) => (b.ach_td ?? -1) - (a.ach_td ?? -1) || b.a_m - a.a_m)));
+    if (!sortBy) rows.forEach((r, i) => { r.rank = i + 1; });
     return rows.concat([Object.assign(tot, { label: 'TOTAL', total: true })]);
   }
 });
