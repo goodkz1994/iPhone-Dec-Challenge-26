@@ -30,7 +30,7 @@ dash.draw('dec-sel', (sel) => {
 });
 
 const decPct = (v) => (v == null ? '–' : d3.format('.1f')(v) + '%');
-const decT = (v) => (v == null ? '–' : Math.abs(v) < 10 && v % 1 ? d3.format('.1f')(v) : decN(Math.round(v)));
+const decT = (v) => (v == null ? '–' : decN(Math.round(v)));
 const decTone = (v) => (v == null ? '' : v >= 100 ? 'g' : v >= 80 ? 'a' : 'r');
 const DEC_COLS = [
   ['t_m', 'Target เดือน', 'T', 'm'], ['t_td', 'Target ถึงวันที่', 'T', 'm'], ['a_m', 'Actual MTD', 'N', 'm'], ['ach_td', '%Ach ถึงวันที่', 'P', 'm'],
