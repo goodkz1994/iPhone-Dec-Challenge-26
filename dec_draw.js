@@ -294,10 +294,12 @@ const decLineText = () => {
   L.push('🎯 วันนี้: Target ' + n(k.t_d) + ' · Actual ' + n(k.a_d));
   L.push('%Ach Day ' + decPct(k.ach_d) + ' · Gap ' + sg(k.a_d - k.t_d));
   if (k.partial) L.push('Runrate วัน ' + n(k.rr_d) + ' (' + decPct(k.rr_d_pct) + ')');
-  L.push('');
-  L.push('🗓 เดือน Dec: Target ' + n(k.t_m) + ' · Actual MTD ' + n(k.a_m));
-  L.push('Target ถึงวันที่ ' + n(k.t_td) + ' · %Ach Month ' + decPct(k.ach_td) + ' · Gap ' + sg(k.gap_td));
-  L.push('Runrate ' + n(k.rr_m) + ' (' + decPct(k.rr_m_pct) + ') · ต้องขาย/วัน ' + n(k.need_per_day));
+  if (!byDay) {   // the month block is only in the %Ach Month text
+    L.push('');
+    L.push('🗓 เดือน Dec: Target ' + n(k.t_m) + ' · Actual MTD ' + n(k.a_m));
+    L.push('Target ถึงวันที่ ' + n(k.t_td) + ' · %Ach Month ' + decPct(k.ach_td) + ' · Gap ' + sg(k.gap_td));
+    L.push('Runrate ' + n(k.rr_m) + ' (' + decPct(k.rr_m_pct) + ') · ต้องขาย/วัน ' + n(k.need_per_day));
+  }
   L.push('');
   L.push('📍 Region (' + (byDay ? 'วันนี้' : 'MTD') + ')');
   reg.filter((r) => !r.total).forEach((r) => L.push(r.label + ': ' + pair(r)));
