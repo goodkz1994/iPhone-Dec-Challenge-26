@@ -15,7 +15,8 @@
     dec_meta: 'data/dec_meta.json'
   };
   const raw = {}, status = {}, calcs = {}, order = [], draws = {}, onDataFns = [], cache = {};
-  let params = {}, loaded = false;
+  const DEFAULT_PARAMS = { period: 'dec', dcat: 'IPHONE' };   // the page opens on Performance iPhone Dec26
+  let params = Object.assign({}, DEFAULT_PARAMS), loaded = false;
 
   const computeCalc = (id) => {
     if (cache[id] !== undefined) return cache[id];
@@ -44,7 +45,7 @@
     calc(id, o) { calcs[id] = o; order.push(id); },
     params() { return Object.assign({}, params); },
     setParams(p) { Object.assign(params, p); recompute(); render(); },
-    resetParams() { params = {}; recompute(); render(); },
+    resetParams() { params = Object.assign({}, DEFAULT_PARAMS); recompute(); render(); },
     onData(fn) { onDataFns.push(fn); },
     draw(name, fn) { if (fn) draws[name] = fn; else runDraw(name); },
     data(id) {
