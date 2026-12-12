@@ -40,10 +40,10 @@ const DEC_COLS = [
 const decCell = (tr, r, [f, , kind, grp]) => {
   const td = document.createElement('td'); td.className = grp === 'd' ? 'dec-d' : '';
   const v = r[f];
-  if (kind === 'P') { const s = document.createElement('span'); s.className = 'tk-pill ' + decTone(v); s.textContent = decPct(v); td.append(s); }
+  if (kind === 'P') { const s = document.createElement('span'); s.className = 'tk-pill'; TK.achPaint(s, v); s.textContent = decPct(v); td.append(s); }
   else if (kind === 'p') { td.textContent = decPct(v); td.classList.add('dim'); }
   else if (kind === 'T') td.textContent = decT(v);
-  else if (kind === 'G') { td.textContent = v == null ? '–' : (v > 0 ? '+' : '') + decN(v); td.className += v < 0 ? ' tk-bad' : ' tk-good'; }
+  else if (kind === 'G') { td.textContent = v == null ? '–' : (v > 0 ? '+' : '') + decN(v); td.className += ' tk-gap'; }
   else td.textContent = v == null ? '–' : decN(v);
   tr.append(td);
 };
@@ -178,9 +178,9 @@ dash.draw('dec-daily-rows', (tb) => {
     const c = (t, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = t; tr.append(td); return td; };
     c(r.label + ' ธ.ค.', 'l'); c(r.dow + (r.we ? ' · WE' : ' · WD'), 'l dim'); c(r.week, 'dim');
     c(decN(r.target)); c(r.actual == null ? '—' : decN(r.actual));
-    const p = c(''); if (r.ach != null) { const s = document.createElement('span'); s.className = 'tk-pill ' + decTone(r.ach); s.textContent = decPct(r.ach); p.append(s); } else p.textContent = '—';
+    const p = c(''); if (r.ach != null) { const s = document.createElement('span'); s.className = 'tk-pill'; TK.achPaint(s, r.ach); s.textContent = decPct(r.ach); p.append(s); } else p.textContent = '—';
     c(decN(r.cum_target)); c(r.cum_actual == null ? '—' : decN(r.cum_actual));
-    const q = c(''); if (r.cum_ach != null) { const s = document.createElement('span'); s.className = 'tk-pill ' + decTone(r.cum_ach); s.textContent = decPct(r.cum_ach); q.append(s); } else q.textContent = '—';
+    const q = c(''); if (r.cum_ach != null) { const s = document.createElement('span'); s.className = 'tk-pill'; TK.achPaint(s, r.cum_ach); s.textContent = decPct(r.cum_ach); q.append(s); } else q.textContent = '—';
     tb.append(tr);
   });
 });
@@ -265,7 +265,7 @@ const decCapture = async (src, name) => {
     y += RH;
   };
   drawRow(cols.map((c) => [c.t, c.grp === 'd' ? '#0071e3' : '#1d1d1f']), '#f5f5f7', true);
-  const col = (v) => (v == null ? '#999' : v >= 100 ? '#1f7a4d' : v >= 80 ? '#a06b00' : '#c8102e');
+  const col = (v) => TK.achInk(v);
   const MEDAL = ['🥇', '🥈', '🥉'];
   const nR = rows.filter((r) => !r.total).length;
   rows.forEach((r, i) => {
@@ -276,7 +276,7 @@ const decCapture = async (src, name) => {
       if (c.kind === 'P') return [decPct(v), col(v)];
       if (c.kind === 'p') return [decPct(v), '#777'];
       if (c.kind === 'T') return [decT(v), '#333'];
-      if (c.kind === 'G') return [v == null ? '–' : (v > 0 ? '+' : '') + decN(v), v < 0 ? '#c8102e' : '#1f7a4d'];
+      if (c.kind === 'G') return [v == null ? '–' : (v > 0 ? '+' : '') + decN(v), '#d70015'];
       return [v == null ? '–' : decN(v), '#333'];
     });
     drawRow(cells, r.total ? '#f5f5f7' : i % 2 ? '#fafafa' : null, !!r.total);

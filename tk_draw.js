@@ -3,6 +3,16 @@ const fP = (v) => (v == null ? '–' : d3.format('.1f')(v) + '%');
 const fC = (v) => (v == null ? '–' : (v > 0 ? '+' : '') + d3.format('.1f')(v) + '%');
 window.TK.state = { area: '', type: '', sale: '', q: '' };
 
+// %Ach colour: a smooth scale from red (≤50%) through yellow (75%) to green (≥100%)
+const ACH_SCALE = d3.scaleLinear().domain([50, 75, 100]).range(['#ff3b30', '#ffcc00', '#34c759']).clamp(true);
+TK.achColor = (v) => (v == null || !isFinite(v) ? '#8e8e93' : ACH_SCALE(v));
+TK.achInk = (v) => (v == null || !isFinite(v) ? '#8e8e93' : d3.color(ACH_SCALE(v)).darker(1.3).formatHex());
+TK.achPaint = (el, v) => {
+  if (v == null || !isFinite(v)) { el.style.background = ''; el.style.color = ''; return; }
+  const c = d3.color(ACH_SCALE(v)); c.opacity = 0.3;
+  el.style.background = c.formatRgb(); el.style.color = TK.achInk(v); el.style.fontWeight = '700';
+};
+
 const setTabs = () => {
   const p = dash.params().day;
   const am = dash.data('area_model');
@@ -62,16 +72,16 @@ const rowOf = (el) => {
 dash.draw('num', (el) => {
   const { d, row } = rowOf(el);
   if (d.status === 'loading') { el.textContent = '—'; return; }
-  el.classList.remove('tk-good', 'tk-mid-c', 'tk-bad', 'tk-pill', 'g', 'a', 'r');
+  el.classList.remove('tk-good', 'tk-mid-c', 'tk-bad', 'tk-pill', 'g', 'a', 'r'); el.style.background = ''; el.style.color = ''; el.style.fontWeight = '';
   const v = row ? row[el.dataset.field] : null;
   const f = el.dataset.fmt;
   if (v == null || v === '') { el.textContent = '—'; return; }
   if (f === 'text') el.textContent = String(v);
   else if (f === 'pct') el.textContent = fP(v);
   else if (f === 'pct-c') { el.textContent = fP(v); el.classList.add(v >= 80 ? 'tk-good' : v >= 60 ? 'tk-mid-c' : 'tk-bad'); }
-  else if (f === 'pill') { el.textContent = fP(v); el.classList.add('tk-pill', TK.tone(v)); }
+  else if (f === 'pill') { el.textContent = fP(v); el.classList.add('tk-pill'); TK.achPaint(el, v); }
   else if (f === 'chg') { el.textContent = fC(v); el.classList.add(v >= 0 ? 'tk-good' : 'tk-bad'); }
-  else if (f === 'signed') { el.textContent = (v > 0 ? '+' : '') + fN(v); el.classList.add(v >= 0 ? 'tk-good' : 'tk-bad'); }
+  else if (f === 'signed') { el.textContent = (v > 0 ? '+' : '') + fN(v); el.classList.add('tk-bad'); }
   else el.textContent = fN(v);
 });
 
@@ -131,9 +141,9 @@ const tbList = (el, which) => {
   const pick = which === 'top' ? ranked.slice(0, 3) : ranked.slice(-3).reverse();
   pick.forEach((r) => {
     const li = document.createElement('li');
-    const rk = document.createElement('span'); rk.className = 'tk-rank tk-pill ' + TK.tone(r.av); rk.textContent = String(r.rank);
+    const rk = document.createElement('span'); rk.className = 'tk-rank tk-pill'; TK.achPaint(rk, r.av); rk.textContent = String(r.rank);
     const n = document.createElement('span'); n.className = 'n'; n.textContent = r.area;
-    const p = document.createElement('span'); p.className = 'tk-pill ' + TK.tone(r.av); p.textContent = fP(r.av);
+    const p = document.createElement('span'); p.className = 'tk-pill'; TK.achPaint(p, r.av); p.textContent = fP(r.av);
     const v = document.createElement('span'); v.className = 'v'; v.textContent = fN(r.aa) + ' / ' + fN(r.tt);
     li.append(rk, n, p, v); el.append(li);
   });
@@ -148,7 +158,7 @@ const tableErr = (tb, d, span) => {
   return true;
 };
 const cell = (tr, text, cls, style) => { const td = document.createElement('td'); if (cls) td.className = cls; if (style) Object.assign(td.style, style); td.textContent = text; tr.append(td); return td; };
-const pillCell = (tr, v, toneV) => { const td = document.createElement('td'); const s = document.createElement('span'); s.className = 'tk-pill ' + TK.tone(toneV); s.textContent = fP(v); td.append(s); tr.append(td); };
+const pillCell = (tr, v, toneV) => { const td = document.createElement('td'); const s = document.createElement('span'); s.className = 'tk-pill'; TK.achPaint(s, toneV); s.textContent = fP(v); td.append(s); tr.append(td); };
 
 dash.draw('area-rows', (tb) => {
   const d = dash.data('area_day');
@@ -172,11 +182,11 @@ dash.draw('area-rows', (tb) => {
     cell(tr, fN(r.target_day));
     cell(tr, fN(r.actual));
     pillCell(tr, r.ach_day, r.ach_day);
-    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), r.gap >= 0 ? 'tk-good' : 'tk-bad');
+    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), 'tk-gap');
     cell(tr, fN(r.target_3d));
     cell(tr, fN(r.actual_3d));
     pillCell(tr, r.ach_3d, r.ach_3d);
-    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), r.gap_3d >= 0 ? 'tk-good' : 'tk-bad');
+    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), 'tk-gap');
     cell(tr, fN(r.stock18));
     cell(tr, fN(r.stockN));
     tb.append(tr);
@@ -214,10 +224,10 @@ dash.draw('region-rows', (tb) => {
     cell(tr, fN(r.no_sale) + (r.shops ? ' (' + Math.round(r.no_sale / r.shops * 100) + '%)' : ''), r.no_sale ? 'tk-bad' : '');
     cell(tr, fN(r.target_day)); cell(tr, fN(r.actual));
     pillCell(tr, r.ach_day, r.ach_day);
-    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), r.gap >= 0 ? 'tk-good' : 'tk-bad');
+    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), 'tk-gap');
     cell(tr, fN(r.target_3d)); cell(tr, fN(r.actual_3d));
     pillCell(tr, r.ach_3d, r.ach_3d);
-    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), r.gap_3d >= 0 ? 'tk-good' : 'tk-bad');
+    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), 'tk-gap');
     cell(tr, fN(r.stock18)); cell(tr, fN(r.stockN));
     tb.append(tr);
   });
@@ -309,7 +319,7 @@ document.querySelectorAll('#shop-capture').forEach((btn) => btn.addEventListener
   drawRow(shopCols().map((c) => c[1]), shopCols().map(() => '#1d1d1f'), '#f5f5f7', true);
   rows.forEach((r, i) => {
     const vals = shopCols().map(([f]) => (/^(target|actual|gap)/.test(f) && r[f] != null ? fN(r[f]) : cellText(r, f) || '–'));
-    const colors = shopCols().map(([f]) => (f === 'ach' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? (r[f] >= 0 ? '#1f7a4d' : '#c8102e') : '#333'));
+    const colors = shopCols().map(([f]) => (f === 'ach' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? '#d70015' : '#333'));
     drawRow(vals, colors, i % 2 ? '#fafafa' : null, false);
   });
   cv.toBlob((blob) => showShot(blob, 'By_Shop_' + dayTag() + '.png'), 'image/png');
@@ -355,7 +365,7 @@ document.querySelectorAll('#area-capture').forEach((btn) => btn.addEventListener
       if (f === 'region_group' || f === 'area') return r[f] || '';
       return fN(r[f]);
     });
-    const colors = COLS.map(([f]) => (f === 'ach_day' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? (r[f] >= 0 ? '#1f7a4d' : '#c8102e') : f === 'no_sale' && r.no_sale ? '#c8102e' : f === 'region_group' ? '#888' : '#222'));
+    const colors = COLS.map(([f]) => (f === 'ach_day' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? '#d70015' : f === 'no_sale' && r.no_sale ? '#c8102e' : f === 'region_group' ? '#888' : '#222'));
     drawRow(vals, colors, tot ? '#f3f3f3' : isTop ? '#e6f4ec' : isBot ? '#fff0ef' : null, tot, isTop ? '#34c759' : isBot ? '#ff3b30' : null);
   });
   cv.toBlob((blob) => showShot(blob, 'By_Area_' + dayTag() + '.png'), 'image/png');
@@ -426,10 +436,10 @@ dash.draw('shop-rows', (tb) => {
     cell(tr, r.shop, 'l'); cell(tr, r.area, 'l dim'); cell(tr, r.type_shop, 'l dim');
     cell(tr, fN(r.target_day), r.target_day ? '' : 'dim'); cell(tr, fN(r.actual), r.actual ? '' : 'tk-bad');
     if (r.ach == null) cell(tr, '–', 'dim'); else pillCell(tr, r.ach, r.ach);
-    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), r.gap >= 0 ? 'tk-good' : 'tk-bad');
+    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), 'tk-gap');
     cell(tr, fN(r.target_3d), r.target_3d ? '' : 'dim'); cell(tr, fN(r.actual_3d), r.actual_3d ? '' : 'dim');
     if (r.ach_3d == null) cell(tr, '–', 'dim'); else pillCell(tr, r.ach_3d, r.ach_3d);
-    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), r.gap_3d >= 0 ? 'tk-good' : 'tk-bad');
+    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), 'tk-gap');
     tb.append(tr);
   });
 });
@@ -558,7 +568,7 @@ document.querySelectorAll('#ms-capture').forEach((btn) => btn.addEventListener('
   g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 22px Sarabun, sans-serif'; g.fillText('iPhone Dec Challenge — สรุปรายรุ่นรายวัน (WW)', PAD, 30);
   g.font = '400 14px Sarabun, sans-serif'; g.fillText('Target รายรุ่น 5–7 Dec ตามตาราง Retail WW (625/วัน) · 8–11 Dec แบ่งเป้า 390 ตามสัดส่วนยอดขาย', PAD, 52);
   const BG = { g18: '#e8f2fd', g17: '#ffffff', g15: '#ffffff', gsum: '#e8f2fd' };
-  const col = (v) => (v == null ? '#999' : v >= 80 ? '#1f7a4d' : v >= 60 ? '#a06b00' : '#c8102e');
+  const col = (v) => TK.achInk(v);
   let y = HEAD;
   rows.forEach((r) => {
     const cell = (x, yy, w, txt, opt = {}) => {
