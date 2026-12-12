@@ -1,0 +1,160 @@
+"""Build the Daily iPhone & iPad Dec26 data from the Daily Sale export (company 1003, Date From 01/12/2026).
+
+Usage:
+  python3 tools/prep_dec26.py <daily_sales.csv> [--target <Target by Brand.xlsx>]
+
+Writes data/dec_sales.csv (date, shop_code, cat, model, qty) and data/dec_meta.json.
+With --target it also rebuilds data/dec_target.csv and data/dec_shops.csv (only needed when the target file changes).
+"""
+import csv
+import json
+import re
+import sys
+from collections import defaultdict
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / 'data'
+
+
+def norm_iphone_target(s):           # 'IPHONE 18 PROMAX 256GB' -> ('IPHONE', 'IPHONE 18 PRO MAX', '256GB')
+    s = s.upper().strip()
+    m = re.match(r'IPHONE (.+?) (\d+(?:GB|TB))$', s)
+    if not m:
+        return None
+    fam = m.group(1).replace('PROMAX', 'PRO MAX')
+    return 'IPHONE', 'iPhone ' + fam.title().replace('Pro Max', 'Pro Max'), m.group(2)
+
+
+def norm_iphone_sale(desc):          # 'H/S,IPH 18PROMAX,256GB,RD,...'
+    p = desc.split(',')
+    if len(p) < 3 or not p[1].startswith('IPH '):
+        return None
+    fam = p[1][4:].strip()
+    fam = re.sub(r'^(\d+)(PROMAX|PRO|PLUS|E)$', r'\1 \2', fam).replace('PROMAX', 'PRO MAX')
+    cap = p[2].strip() if re.match(r'^\d+(GB|TB)$', p[2].strip()) else '-'
+    return 'IPHONE', 'iPhone ' + fam.title(), cap
+
+
+def ipad_family(line, size):
+    line = line.upper()
+    m = re.match(r'(AIR|PRO) \((M\d)\)', line)
+    if m:
+        return 'iPad %s %s %s' % (m.group(1).title(), size, m.group(2))
+    if line.startswith('MINI'):
+        return 'iPad ' + line.title()
+    if line == 'A16':
+        return 'iPad 11 A16'
+    return 'iPad ' + line.title() + ((' ' + size) if size else '')
+
+
+def norm_ipad_target(s):             # 'IPAD AIR 11 M4 WI-FI+CELLULAR 256GB'
+    s = s.upper().strip()
+    cell = 'CELLULAR' in s
+    cap = re.search(r'(\d+(?:GB|TB))$', s).group(1)
+    fam = re.sub(r'\s+', ' ', s.replace('WI-FI+CELLULAR', '').replace('WIFI+CELLULAR', '').replace('WI-FI', '').replace('WIFI', '').replace(cap, '')).strip()
+    m = re.match(r'IPAD (AIR|PRO) (\d+) (M\d)$', fam)
+    if m:
+        fam = 'iPad %s %s %s' % (m.group(1).title(), m.group(2), m.group(3))
+    elif fam.startswith('IPAD MINI'):
+        fam = 'iPad Mini' + fam[9:]
+    elif fam == 'IPAD 11 A16':
+        fam = 'iPad 11 A16'
+    else:
+        fam = 'iPad' + fam[4:].title()
+    return 'IPAD', fam + (' Cell' if cell else ''), cap
+
+
+def norm_ipad_sale(desc):            # 'IPAD,AIR (M4),11,WIFI,256GB,...' / 'IPAD,MINI 8,CELL,128GB,...'
+    p = [x.strip() for x in desc.split(',')]
+    if len(p) < 4 or p[0] != 'IPAD':
+        return None
+    size = p[2] if re.match(r'^\d+(\.\d+)?$', p[2]) else ''
+    rest = p[3:] if size else p[2:]
+    cell = any(x.upper().startswith('CELL') for x in rest[:2])
+    cap = next((x for x in rest[:3] if re.match(r'^\d+(GB|TB)$', x)), '-')
+    return 'IPAD', ipad_family(p[1], size) + (' Cell' if cell else ''), cap
+
+
+def build_target(xlsx):
+    import openpyxl
+    wb = openpyxl.load_workbook(xlsx, read_only=True, data_only=True)
+    ws = wb.worksheets[0]
+    it = ws.iter_rows(values_only=True)
+    head = list(next(it))
+    ix = {h: i for i, h in enumerate(head)}
+    tgt, shops = defaultdict(float), {}
+    for r in it:
+        code = str(r[ix['SHOP_CODE']] or '').strip()
+        if not code:
+            continue
+        shops.setdefault(code, {'shop_code': code, 'shop': r[ix['SHOP_NAME']], 'zone': r[ix['ZONE_AREA']], 'area': r[ix['REGION']],
+                                'size': r[ix['SIZE_SHOP']], 'type_shop': r[ix['SHOP_TYPE']]})
+        cat = r[ix['CUSTOM_CATEGORY']]
+        if cat not in ('APPLE IPHONE', 'APPLE IPAD'):
+            continue
+        k = (norm_iphone_target if cat == 'APPLE IPHONE' else norm_ipad_target)(r[ix['CUSTOM_SUBMODEL']])
+        if k:
+            tgt[(code,) + k] += float(r[ix['OPERATION_TARGET_QTY']] or 0)
+    # region group (BMA / UPC I / UPC II) from the challenge shop list when present
+    rg = {}
+    with open(DATA / 'shop_list.csv', encoding='utf-8') as f:
+        for r in csv.DictReader(f):
+            rg[r['shop_code']] = r['region_group']
+    with open(DATA / 'dec_shops.csv', 'w', newline='', encoding='utf-8') as f:
+        w = csv.writer(f)
+        w.writerow(['shop_code', 'shop', 'region', 'area', 'type_shop', 'size'])
+        for s in sorted(shops.values(), key=lambda s: s['shop_code']):
+            w.writerow([s['shop_code'], s['shop'], rg.get(s['shop_code'], s['zone']), s['area'], s['type_shop'], s['size']])
+    with open(DATA / 'dec_target.csv', 'w', newline='', encoding='utf-8') as f:
+        w = csv.writer(f)
+        w.writerow(['shop_code', 'cat', 'model', 'cap', 'target'])
+        for (code, cat, fam, cap), v in sorted(tgt.items()):
+            if v:
+                w.writerow([code, cat, fam, cap, round(v, 3)])
+    print('target', {c: round(sum(v for k, v in tgt.items() if k[1] == c)) for c in ('IPHONE', 'IPAD')}, 'shops', len(shops))
+
+
+def build_sales(path):
+    raw = Path(path).read_bytes()
+    text = raw.decode('cp874', errors='replace')
+    rows = list(csv.reader(text.splitlines()))
+    head = rows[0]
+    ix = {h: i for i, h in enumerate(head)}
+    agg, latest = defaultdict(int), None
+    for r in rows[1:]:
+        if len(r) != len(head):
+            continue
+        d = r[ix['DESCRIPTION']]
+        k = norm_iphone_sale(d) if d.startswith('H/S,IPH') else norm_ipad_sale(d) if d.startswith('IPAD,') else None
+        if not k or r[ix['ORDER_STATUS']] != 'Payment' or r[ix['BILL_CREDIT_NO']].strip():
+            continue
+        try:
+            q = int(float(r[ix['QTY']]))
+            dt = datetime.strptime(r[ix['BILL_DATE']].strip(), '%m/%d/%Y %I:%M:%S %p')
+        except ValueError:
+            continue
+        if q <= 0 or dt.year != 2026 or dt.month != 12:
+            continue
+        latest = dt if latest is None or dt > latest else latest
+        agg[(dt.strftime('%Y-%m-%d'), r[ix['SHOP_CODE']].strip()) + k] += q
+    with open(DATA / 'dec_sales.csv', 'w', newline='', encoding='utf-8') as f:
+        w = csv.writer(f)
+        w.writerow(['date', 'shop_code', 'cat', 'model', 'cap', 'qty'])
+        for k, v in sorted(agg.items()):
+            w.writerow(list(k) + [v])
+    json.dump({'asof': latest.strftime('%Y-%m-%dT%H:%M:00+07:00'), 'last_bill': latest.strftime('%Y-%m-%d %H:%M')},
+              open(DATA / 'dec_meta.json', 'w'))
+    by = defaultdict(int)
+    for (d, s, c, m, cap), v in agg.items():
+        by[(d, c)] += v
+    print('last bill', latest, '| per day', dict(sorted(by.items())))
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if '--target' in a:
+        i = a.index('--target'); build_target(a[i + 1]); del a[i:i + 2]
+    if a:
+        build_sales(a[0])

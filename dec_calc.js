@@ -1,0 +1,185 @@
+// ===== Daily iPhone & iPad Dec26 (tab 📱) =====
+// Month target per shop × model comes from Target by Brand Dec'26; it is phased by week 8-7-7-9
+// (days 1–8, 9–15, 16–22, 23–31) with a different weekly share for iPhone and iPad, split evenly across the days of each week.
+Object.assign(TK, {
+  DEC: {
+    weeks: [[1, 8], [9, 15], [16, 22], [23, 31]],
+    share: { IPHONE: [0.25, 0.34, 0.19, 0.22], IPAD: [0.29, 0.24, 0.23, 0.24] },
+    days: Array.from({ length: 31 }, (_, i) => '2026-12-' + String(i + 1).padStart(2, '0')),
+    CATS: ['IPHONE', 'IPAD']
+  },
+  decWeek(d) { const n = +d.slice(8, 10); return TK.DEC.weeks.findIndex(([a, b]) => n >= a && n <= b); },
+  decDayShare(cat, d) { const w = TK.decWeek(d), [a, b] = TK.DEC.weeks[w]; return TK.DEC.share[cat][w] / (b - a + 1); },
+  decCumShare(cat, d) { return d3.sum(TK.DEC.days.filter((x) => x <= d), (x) => TK.decDayShare(cat, x)); },
+  decP() {
+    const p = dash.params() || {};
+    return { cat: ['IPHONE', 'IPAD', 'ALL'].includes(p.dcat) ? p.dcat : 'IPHONE', day: p.dday || '', region: p.dregion || '', area: p.darea || '', type: p.dtype || '' };
+  },
+  // Filters the rows once per parameter set; every Dec26 calc uses the same result
+  decPrep(sales, target, shops, meta) {
+    const P = TK.decP();
+    const key = JSON.stringify(P);
+    const hit = TK._dec;
+    if (hit && hit.key === key && hit.sales === sales && hit.target === target && hit.shops === shops && hit.meta === meta) return hit.v;
+    const shopMap = new Map(shops.map((s) => [String(s.shop_code), s]));
+    const okShop = (code) => {
+      const s = shopMap.get(String(code));
+      return !!s && (!P.region || s.region === P.region) && (!P.area || s.area === P.area) && (!P.type || s.type_shop === P.type);
+    };
+    const okCat = (c) => P.cat === 'ALL' || c === P.cat;
+    const latest = sales.reduce((m, r) => (r.date > m ? r.date : m), '2026-12-01');
+    const day = P.day && P.day <= latest ? P.day : latest;
+    const asof = String((meta && meta.asof) || '');
+    const now = Number(asof.slice(11, 13)) + Number(asof.slice(14, 16)) / 60;
+    const partial = day === latest && asof.slice(0, 10) === latest;
+    const frac = partial ? Math.max(0.05, Math.min(1, (now - 10) / 10)) : 1;
+    const cats = P.cat === 'ALL' ? TK.DEC.CATS : [P.cat];
+    const cum = {}, ds = {};
+    TK.DEC.CATS.forEach((c) => { cum[c] = TK.decCumShare(c, day); ds[c] = TK.decDayShare(c, day); });
+    const unmapped = d3.sum(sales.filter((r) => okCat(r.cat) && !shopMap.has(String(r.shop_code)) && r.date <= day), (r) => +r.qty);
+    const v = {
+      P, day, latest, asof, frac, partial, cats, cum, ds, shopMap, unmapped,
+      elapsed: (+day.slice(8, 10) - 1) + frac,
+      S: sales.filter((r) => okCat(r.cat) && okShop(r.shop_code) && r.date <= day),
+      T: target.filter((r) => okCat(r.cat) && okShop(r.shop_code))
+    };
+    TK._dec = { key, sales, target, shops, meta, v };
+    return v;
+  },
+  decMetrics(g, X) {
+    const r1 = (x) => (x == null || !isFinite(x) ? null : Math.round(x * 10) / 10);
+    g.t_m = Math.round(g.t_m); g.t_td = Math.round(g.t_td); g.t_d = Math.round(g.t_d * 10) / 10;
+    g.ach_m = g.t_m ? r1(g.a_m / g.t_m * 100) : null;
+    g.ach_td = g.t_td ? r1(g.a_m / g.t_td * 100) : null;
+    g.gap_td = g.a_m - g.t_td;
+    g.rr_m = Math.round(g.a_m / X.elapsed * 31);
+    g.rr_m_pct = g.t_m ? r1(g.rr_m / g.t_m * 100) : null;
+    g.ach_d = g.t_d ? r1(g.a_d / g.t_d * 100) : null;
+    g.rr_d = Math.round(g.a_d / X.frac);
+    g.rr_d_pct = g.t_d ? r1(g.rr_d / g.t_d * 100) : null;
+    g.gap_d = Math.round(g.a_d - g.t_d);
+    return g;
+  },
+  decGroup(X, keyOf, extra) {
+    const agg = new Map();
+    const get = (k, r) => {
+      if (!agg.has(k)) agg.set(k, Object.assign({ key: k, t_m: 0, t_td: 0, t_d: 0, a_m: 0, a_d: 0 }, extra ? extra(r) : {}));
+      return agg.get(k);
+    };
+    X.T.forEach((r) => { const k = keyOf(r); if (k == null) return; const g = get(k, r), v = +r.target; g.t_m += v; g.t_td += v * X.cum[r.cat]; g.t_d += v * X.ds[r.cat]; });
+    X.S.forEach((r) => { const k = keyOf(r); if (k == null) return; const g = get(k, r), q = +r.qty; g.a_m += q; if (r.date === X.day) g.a_d += q; });
+    const rows = [...agg.values()].map((g) => TK.decMetrics(g, X));
+    const tot = TK.decMetrics({ key: 'TOTAL', t_m: d3.sum(rows, (g) => g.t_m), t_td: d3.sum(rows, (g) => g.t_td), t_d: d3.sum(rows, (g) => g.t_d), a_m: d3.sum(rows, (g) => g.a_m), a_d: d3.sum(rows, (g) => g.a_d) }, X);
+    return { rows, tot };
+  }
+});
+
+const DEC_IN = ['dec_sales', 'dec_target', 'dec_shops', 'dec_meta'];
+
+dash.calc('dec_kpi', {
+  inputs: DEC_IN,
+  title: 'iPhone & iPad Dec26 — ตัวเลขสรุป',
+  description: 'เดือน: Target เดือน, Actual MTD (ถึงวันที่เลือก), %Ach, Target ถึงวันที่เลือกตามสัดส่วน 8-7-7-9, Runrate (ยอดเฉลี่ยต่อวันที่ผ่านไป × 31) และ %Runrate · วัน: Target วัน, Actual, %Ach, Runrate (ยอดวันนี้ ÷ สัดส่วนเวลาร้านที่ผ่านไป 10:00–20:00) และ %Runrate',
+  fn: (sales, target, shops, meta) => {
+    const X = TK.decPrep(sales, target, shops, meta);
+    const { tot } = TK.decGroup(X, () => 'all');
+    const d = new Date(X.day + 'T00:00:00Z');
+    return [Object.assign(tot, {
+      day: X.day, latest: X.latest, partial: X.partial, frac_pct: Math.round(X.frac * 100),
+      day_label: TK.DOW[d.getUTCDay()] + ' ' + d.getUTCDate() + ' Dec', week: 'W' + (TK.decWeek(X.day) + 1),
+      asof_label: X.asof.slice(8, 10) + '/' + X.asof.slice(5, 7) + ' ' + X.asof.slice(11, 16),
+      cat_label: X.P.cat === 'ALL' ? 'iPhone + iPad' : X.P.cat === 'IPAD' ? 'iPad' : 'iPhone',
+      scope: [X.P.region, X.P.area, X.P.type].filter(Boolean).join(' · ') || 'ทั้งหมด (Retail WW)',
+      need_per_day: Math.max(0, Math.ceil((tot.t_m - tot.a_m) / Math.max(1, 31 - +X.day.slice(8, 10) + (X.partial ? 1 - X.frac : 0)))),
+      unmapped: X.unmapped,
+      t_d_show: Math.round(tot.t_d), gap_d_show: Math.round(tot.a_d - tot.t_d)
+    })];
+  }
+});
+
+dash.calc('dec_daily', {
+  inputs: DEC_IN,
+  title: 'iPhone & iPad Dec26 — รายวัน',
+  description: 'ทุกวันของเดือน: Target วันตาม 8-7-7-9, Actual, %Ach และยอดสะสม',
+  fn: (sales, target, shops, meta) => {
+    const X = TK.decPrep(sales, target, shops, meta);
+    const tCat = {}; X.cats.forEach((c) => { tCat[c] = d3.sum(X.T.filter((r) => r.cat === c), (r) => +r.target); });
+    const all = sales.filter((r) => (X.P.cat === 'ALL' || r.cat === X.P.cat));
+    const byDay = d3.rollup(all.filter((r) => { const s = X.shopMap.get(String(r.shop_code)); return s && (!X.P.region || s.region === X.P.region) && (!X.P.area || s.area === X.P.area) && (!X.P.type || s.type_shop === X.P.type); }), (v) => d3.sum(v, (r) => +r.qty), (r) => r.date);
+    let ct = 0, ca = 0;
+    return TK.DEC.days.map((d) => {
+      const dd = new Date(d + 'T00:00:00Z');
+      const t = d3.sum(X.cats, (c) => tCat[c] * TK.decDayShare(c, d));
+      const has = d <= X.latest;
+      const a = has ? (byDay.get(d) || 0) : null;
+      ct += t; if (has) ca += a;
+      return {
+        date: d, label: String(dd.getUTCDate()), dow: TK.DOW[dd.getUTCDay()], week: 'W' + (TK.decWeek(d) + 1), we: TK.isWE(d),
+        target: Math.round(t), actual: a, ach: has && t ? Math.round(a / t * 1000) / 10 : null,
+        cum_target: Math.round(ct), cum_actual: has ? ca : null, cum_ach: has && ct ? Math.round(ca / ct * 1000) / 10 : null,
+        selected: d === X.day, partial: d === X.latest && X.partial
+      };
+    });
+  }
+});
+
+dash.calc('dec_week', {
+  inputs: DEC_IN,
+  title: 'iPhone & iPad Dec26 — รายสัปดาห์ (8-7-7-9)',
+  description: 'แต่ละสัปดาห์: % share, Target, Actual และ %Ach',
+  fn: (sales, target, shops, meta) => {
+    const X = TK.decPrep(sales, target, shops, meta);
+    const all = sales.filter((r) => (X.P.cat === 'ALL' || r.cat === X.P.cat) && (() => { const s = X.shopMap.get(String(r.shop_code)); return s && (!X.P.region || s.region === X.P.region) && (!X.P.area || s.area === X.P.area) && (!X.P.type || s.type_shop === X.P.type); })());
+    return TK.DEC.weeks.map(([a, b], w) => {
+      const from = '2026-12-' + String(a).padStart(2, '0'), to = '2026-12-' + String(b).padStart(2, '0');
+      const t = d3.sum(X.T, (r) => +r.target * TK.DEC.share[r.cat][w]);
+      const act = d3.sum(all.filter((r) => r.date >= from && r.date <= to), (r) => +r.qty);
+      const started = from <= X.latest, done = to < X.latest || (to === X.latest && !X.partial);
+      return {
+        week: 'W' + (w + 1), range: a + '–' + b + ' Dec', days: b - a + 1,
+        share: X.P.cat === 'ALL' ? null : Math.round(TK.DEC.share[X.P.cat][w] * 100),
+        target: Math.round(t), actual: started ? act : null, ach: started && t ? Math.round(act / t * 1000) / 10 : null,
+        status: done ? 'จบสัปดาห์' : started ? 'กำลังขาย' : 'ยังไม่เริ่ม'
+      };
+    });
+  }
+});
+
+const decDim = (id, title, keyOf, extra, sortBy) => dash.calc(id, {
+  inputs: DEC_IN,
+  title,
+  description: 'Target เดือน / Target ถึงวันที่เลือก (8-7-7-9) / Actual MTD / %Ach / Runrate / %Runrate และ Target วัน / Actual / %Ach / Runrate / %Runrate ของวันที่เลือก',
+  fn: (sales, target, shops, meta) => {
+    const X = TK.decPrep(sales, target, shops, meta);
+    const { rows, tot } = TK.decGroup(X, (r) => keyOf(r, X), extra ? (r) => extra(r, X) : null);
+    rows.sort(sortBy || ((a, b) => (b.ach_td ?? -1) - (a.ach_td ?? -1) || b.a_m - a.a_m));
+    return rows.concat([Object.assign(tot, { label: 'TOTAL', total: true })]);
+  }
+});
+const decShopOf = (r, X) => X.shopMap.get(String(r.shop_code)) || {};
+decDim('dec_region', 'iPhone & iPad Dec26 — By Region', (r, X) => decShopOf(r, X).region, (r, X) => ({ label: decShopOf(r, X).region }));
+decDim('dec_area', 'iPhone & iPad Dec26 — By Area', (r, X) => decShopOf(r, X).area, (r, X) => ({ label: decShopOf(r, X).area, region: decShopOf(r, X).region }));
+decDim('dec_type', 'iPhone & iPad Dec26 — By Type Shop', (r, X) => decShopOf(r, X).type_shop, (r, X) => ({ label: decShopOf(r, X).type_shop }));
+decDim('dec_shop', 'iPhone & iPad Dec26 — By Shop', (r) => String(r.shop_code), (r, X) => {
+  const s = decShopOf(r, X); return { label: s.shop || r.shop_code, shop_code: String(r.shop_code), area: s.area, region: s.region, type_shop: s.type_shop, size: s.size };
+});
+decDim('dec_model', 'iPhone & iPad Dec26 — By Model', (r) => r.cat + '|' + r.model + '|' + r.cap, (r) => ({ label: r.model + ' ' + r.cap, cat: r.cat, family: r.model, cap: r.cap }),
+  (a, b) => (a.cat === b.cat ? 0 : a.cat === 'IPHONE' ? -1 : 1) || b.t_m - a.t_m || b.a_m - a.a_m);
+
+dash.calc('dec_opts', {
+  inputs: ['dec_shops', 'dec_sales'],
+  title: 'iPhone & iPad Dec26 — ตัวเลือกตัวกรอง',
+  description: 'รายการ Region, Area, Type Shop และวันที่มียอดขาย สำหรับตัวเลือกด้านบน',
+  fn: (shops, sales) => {
+    const P = TK.decP();
+    const uniq = (a) => [...new Set(a.filter(Boolean))].sort();
+    const out = [];
+    uniq(shops.map((s) => s.region)).forEach((v) => out.push({ kind: 'region', value: v }));
+    uniq(shops.filter((s) => !P.region || s.region === P.region).map((s) => s.area)).forEach((v) => out.push({ kind: 'area', value: v }));
+    uniq(shops.map((s) => s.type_shop)).forEach((v) => out.push({ kind: 'type', value: v }));
+    uniq(sales.map((r) => r.date)).forEach((v) => out.push({ kind: 'day', value: v }));
+    return out;
+  }
+});
+decDim('dec_family', 'iPhone & iPad Dec26 — By Model (รุ่น)', (r) => r.cat + '|' + r.model, (r) => ({ label: r.model, cat: r.cat }),
+  (a, b) => (a.cat === b.cat ? 0 : a.cat === 'IPHONE' ? -1 : 1) || b.t_m - a.t_m || b.a_m - a.a_m);

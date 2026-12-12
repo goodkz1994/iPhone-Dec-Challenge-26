@@ -8,7 +8,11 @@
     stock: 'data/stock_area.csv',
     targets: 'data/area_target_day.csv',
     shops: 'data/shop_list.csv',
-    meta: 'data/meta.json'
+    meta: 'data/meta.json',
+    dec_sales: 'data/dec_sales.csv',
+    dec_target: 'data/dec_target.csv',
+    dec_shops: 'data/dec_shops.csv',
+    dec_meta: 'data/dec_meta.json'
   };
   const raw = {}, status = {}, calcs = {}, order = [], draws = {}, onDataFns = [], cache = {};
   let params = {}, loaded = false;

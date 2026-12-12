@@ -8,7 +8,7 @@ const setTabs = () => {
   const am = dash.data('area_model');
   const latest = am.status === 'ok' ? am.data.reduce((m, r) => (r.date > m ? r.date : m), '') : '';
   const day = !p || (latest && p > latest && !TK.CH_DAYS.includes(p)) ? latest : p;
-  const P = TK.P(), page = (dash.params() || {}).period === 'ms' ? 'ms' : P.key;
+  const P = TK.P(), page = ['ms', 'dec'].includes((dash.params() || {}).period) ? dash.params().period : P.key;
   document.querySelectorAll('.tk-page').forEach((b) => {
     const on = b.dataset.period === page;
     b.className = 'tk-page' + (on ? ' is-on' : '');
