@@ -62,6 +62,13 @@ body { margin: 0; background: #f5f5f7; color: var(--color-fg); }
 .tk > #model-summary { order: -1; }
 /* the 📊 tab is on when its button has is-on (set by the tab script) */
 .tk:not(:has(.tk-page[data-period="ms"].is-on)) > #model-summary { display: none; }
+.tk > #model-summary-dec { order: -1; }
+.tk:not(:has(.tk-page[data-period="msd"].is-on)) > #model-summary-dec { display: none; }
+.tk:has(.tk-page[data-period="msd"].is-on) > section:not(#model-summary-dec), .tk:has(.tk-page[data-period="msd"].is-on) #day-tabs, .tk:has(.tk-page[data-period="msd"].is-on) > .tk-linebox { display: none; }
+/* the 5–11 Dec challenge pages are tucked away; the 🗂 button shows them again */
+.tk-pages:not(.show-ch) .tk-page.ch:not(.is-on) { display: none; }
+.tk-page-more { font-family: 'Sarabun', sans-serif; font-size: var(--tk-cap); font-weight: 600; color: rgba(255,255,255,.8); background: transparent; border: 1px dashed rgba(255,255,255,.45); border-radius: 12px; padding: 6px 12px; cursor: pointer; align-self: center; }
+.tk-page-more:hover { color: #fff; border-color: #fff; }
 .tk:has(.tk-page[data-period="ms"].is-on) > section:not(#model-summary), .tk:has(.tk-page[data-period="ms"].is-on) #day-tabs, .tk:has(.tk-page[data-period="ms"].is-on) > .tk-linebox { display: none; }
 .tk-ms-block { margin-bottom: var(--cds-gap-md); }
 .tk-ms-bar { display: flex; justify-content: flex-end; margin-bottom: 6px; }
@@ -144,8 +151,8 @@ body { margin: 0; background: #f5f5f7; color: var(--color-fg); }
 .tk-phones { width: 340px; height: auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,.35)); }
 .tk-ring { width: 130px; height: 130px; }
 .tk-ring text { fill: #fff; font-family: 'Sarabun', sans-serif; }
-.tk:not(:has(.tk-page[data-period="dec"].is-on)) .dec-hero, .tk:not(:has(.tk-page[data-period="dec"].is-on)) #dec-ring { display: none; }
-.tk:has(.tk-page[data-period="dec"].is-on) .ch-hero, .tk:has(.tk-page[data-period="dec"].is-on) #challenge-ring { display: none; }
+.tk:not(:has(.tk-page:is([data-period="dec"], [data-period="msd"]).is-on)) .dec-hero, .tk:not(:has(.tk-page:is([data-period="dec"], [data-period="msd"]).is-on)) #dec-ring { display: none; }
+.tk:has(.tk-page:is([data-period="dec"], [data-period="msd"]).is-on) .ch-hero, .tk:has(.tk-page:is([data-period="dec"], [data-period="msd"]).is-on) #challenge-ring { display: none; }
 .tk-pages { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .tk-page { font-family: 'Sarabun', sans-serif; font-size: var(--tk-body); font-weight: 700; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 8px 18px; border-radius: 14px; border: 2px solid rgba(255,255,255,.5); background: rgba(0,0,0,.18); color: #fff; cursor: pointer; line-height: 1.25; }
 .tk-page small { font-size: var(--tk-cap); font-weight: 400; opacity: .85; }
@@ -281,10 +288,12 @@ body { margin: 0; background: #f5f5f7; color: var(--color-fg); }
     <div class="tk-pages" id="page-tabs" role="group" aria-label="เลือกหน้า">
       <button class="tk-page" type="button" data-period="dec" data-dcat="IPHONE">📱 Performance iPhone<small>Dec26</small></button>
       <button class="tk-page" type="button" data-period="dec" data-dcat="IPAD">📱 Performance iPad<small>Dec26</small></button>
-      <button class="tk-page" type="button" data-period="all">ภาพรวม 5–11 Dec<small>เป้า 3,510</small></button>
-      <button class="tk-page" type="button" data-period="we">Weekend 5–7 Dec<small>เป้า 650/วัน</small></button>
-      <button class="tk-page" type="button" data-period="wd">Weekday 8–11 Dec<small>เป้า 390/วัน</small></button>
-      <button class="tk-page" type="button" data-period="ms">📊 สรุปรายรุ่น<small>รายวัน 5–11 Dec</small></button>
+      <button class="tk-page" type="button" data-period="msd">📊 สรุปรายรุ่น<small>รายวัน Dec26</small></button>
+      <button class="tk-page-more" type="button" id="ch-toggle" aria-expanded="false">🗂 Challenge 5–11 Dec</button>
+      <button class="tk-page ch" type="button" data-period="all">ภาพรวม 5–11 Dec<small>เป้า 3,510</small></button>
+      <button class="tk-page ch" type="button" data-period="we">Weekend 5–7 Dec<small>เป้า 650/วัน</small></button>
+      <button class="tk-page ch" type="button" data-period="wd">Weekday 8–11 Dec<small>เป้า 390/วัน</small></button>
+      <button class="tk-page ch" type="button" data-period="ms">📊 สรุปรายรุ่น<small>รายวัน 5–11 Dec</small></button>
     </div>
     <div class="tk-tabs" id="day-tabs" role="group" aria-label="เลือกวัน">
       <button class="tk-tab" type="button" data-day="2026-12-01">Tue 1 Dec</button>
@@ -531,6 +540,15 @@ body { margin: 0; background: #f5f5f7; color: var(--color-fg); }
         <tbody data-draw="dec-daily-rows"></tbody>
       </table>
     </div>
+  </section>
+
+  <section class="tk-card" id="model-summary-dec">
+    <h2 class="tk-h2">📊 สรุปรายรุ่นรายวัน Dec26 (iPhone WW)</h2>
+    <p class="tk-note">เริ่ม 13 Dec · วันล่าสุดอยู่บนสุด · Target รายรุ่น = เป้าเดือนของแต่ละรุ่น (ไฟล์ Target by Brand) × สัดส่วนวันตาม 8-7-7-9 ปัดให้รวมเท่าเป้าวัน · Last Week = วันเดียวกันของสัปดาห์ก่อน (ทั้งวัน) · วันที่ยังไม่ปิดวัน %WoW จะเทียบกับยอดเต็มวันของสัปดาห์ก่อน · 15 / N- = รุ่นอื่นนอกเหนือ 17/18 Series</p>
+    <div class="tk-filters">
+      <button class="tk-btn" type="button" id="msd-capture">📷 Capture</button>
+    </div>
+    <div data-draw="model-summary" data-source="model_summary_dec"></div>
   </section>
 
   <section class="tk-card" id="model-summary">

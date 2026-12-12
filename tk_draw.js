@@ -18,7 +18,7 @@ const setTabs = () => {
   const am = dash.data('area_model');
   const latest = am.status === 'ok' ? am.data.reduce((m, r) => (r.date > m ? r.date : m), '') : '';
   const day = !p || (latest && p > latest && !TK.CH_DAYS.includes(p)) ? latest : p;
-  const P = TK.P(), page = ['ms', 'dec'].includes((dash.params() || {}).period) ? dash.params().period : P.key;
+  const P = TK.P(), page = ['ms', 'msd', 'dec'].includes((dash.params() || {}).period) ? dash.params().period : P.key;
   const dcat = (dash.params() || {}).dcat === 'IPAD' ? 'IPAD' : 'IPHONE';
   document.querySelectorAll('.tk-page').forEach((b) => {
     const on = b.dataset.period === page && (!b.dataset.dcat || b.dataset.dcat === dcat);
@@ -512,18 +512,18 @@ const msExport = async (r) => {
   try { const dl = await claude.use('downloads'); if (dl) await dl.save({ filename: 'Model_Summary_' + r.date + '.csv', data }); } catch (e) { /* the viewer declined or saving is unavailable */ }
 };
 dash.draw('model-summary', (el) => {
-  const d = dash.data('model_summary');
+  const d = dash.data(el.dataset.source || 'model_summary');
   el.replaceChildren();
   if (d.status !== 'ok') { if (d.status === 'error') { const p = document.createElement('p'); p.className = 'tk-err'; p.textContent = 'โหลดตารางสรุปไม่สำเร็จ'; el.append(p); } return; }
   // show days that have data plus the next day only; later days appear as the challenge goes on
   const lastHas = d.data.filter((r) => r.has_data).reduce((m, r) => (r.date > m ? r.date : m), '2026-12-04');
   const until = TK.addDays(lastHas, 1) > '2026-12-07' ? TK.addDays(lastHas, 1) : '2026-12-07';   // always the whole weekend 5–7
-  d.data.filter((r) => r.date <= until).forEach((r) => {
+  d.data.filter((r) => (r.show != null ? r.show : r.date <= until)).forEach((r) => {
     const wrap = document.createElement('div'); wrap.className = 'tk-wrap tk-ms-block';
     const tb = document.createElement('table'); tb.className = 'tk-table tk-ms';
     const h1 = document.createElement('tr'); const h2 = document.createElement('tr');
     const c0 = document.createElement('th'); c0.className = 'l ms-corner'; c0.textContent = 'WW'; h1.append(c0);
-    const c1 = document.createElement('th'); c1.className = 'l ms-day'; c1.textContent = r.label + ' · ' + r.period + (r.partial ? ' (ระหว่างวัน)' : ''); h2.append(c1);
+    const c1 = document.createElement('th'); c1.className = 'l ms-day'; c1.textContent = r.label + ' · ' + (r.week ? r.week + ' · ' : '') + r.period + (r.partial ? ' (ระหว่างวัน)' : !r.has_data ? ' (ยังไม่มียอด)' : ''); h2.append(c1);
     MS_GROUPS.forEach(([g, cols, cls]) => {
       const th = document.createElement('th'); th.colSpan = cols.length; th.className = 'ms-g ' + cls; th.textContent = g; h1.append(th);
       cols.forEach(([k, lab]) => { const t = document.createElement('th'); t.className = 'ms-c ' + cls; t.textContent = lab; h2.append(t); });
@@ -551,8 +551,9 @@ dash.draw('model-summary', (el) => {
     wrap.append(bar, tb); el.append(wrap);
   });
 });
-document.querySelectorAll('#ms-capture').forEach((btn) => btn.addEventListener('click', async () => {
-  const d = dash.data('model_summary');
+document.querySelectorAll('#ms-capture, #msd-capture').forEach((btn) => btn.addEventListener('click', async () => {
+  const isDec = btn.id === 'msd-capture';
+  const d = dash.data(isDec ? 'model_summary_dec' : 'model_summary');
   if (d.status !== 'ok') return;
   const rows = d.data.filter((r) => r.has_data);
   if (!rows.length) return;
@@ -565,8 +566,8 @@ document.querySelectorAll('#ms-capture').forEach((btn) => btn.addEventListener('
   g.fillStyle = '#fff'; g.fillRect(0, 0, width, height);
   const grad = g.createLinearGradient(0, 0, width, 0); grad.addColorStop(0, '#000000'); grad.addColorStop(.5, '#1d1d1f'); grad.addColorStop(1, '#48484a');
   g.fillStyle = grad; g.fillRect(0, 0, width, 62);
-  g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 22px Sarabun, sans-serif'; g.fillText('iPhone Dec Challenge — สรุปรายรุ่นรายวัน (WW)', PAD, 30);
-  g.font = '400 14px Sarabun, sans-serif'; g.fillText('Target รายรุ่น 5–7 Dec ตามตาราง Retail WW (625/วัน) · 8–11 Dec แบ่งเป้า 390 ตามสัดส่วนยอดขาย', PAD, 52);
+  g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 22px Sarabun, sans-serif'; g.fillText(isDec ? 'Performance iPhone Dec26 — สรุปรายรุ่นรายวัน (WW)' : 'iPhone Dec Challenge — สรุปรายรุ่นรายวัน (WW)', PAD, 30);
+  g.font = '400 14px Sarabun, sans-serif'; g.fillText(isDec ? 'Target รายรุ่น = เป้าเดือนของรุ่น × สัดส่วนวันตาม 8-7-7-9 · Last Week = วันเดียวกันของสัปดาห์ก่อน' : 'Target รายรุ่น 5–7 Dec ตามตาราง Retail WW (625/วัน) · 8–11 Dec แบ่งเป้า 390 ตามสัดส่วนยอดขาย', PAD, 52);
   const BG = { g18: '#e8f2fd', g17: '#ffffff', g15: '#ffffff', gsum: '#e8f2fd' };
   const col = (v) => TK.achInk(v);
   let y = HEAD;
@@ -597,5 +598,14 @@ document.querySelectorAll('#ms-capture').forEach((btn) => btn.addEventListener('
     });
     y += 16;
   });
-  cv.toBlob((blob) => showShot(blob, 'Model_Summary.png'), 'image/png');
+  cv.toBlob((blob) => showShot(blob, isDec ? 'Model_Summary_Dec26_' + rows[0].date + '.png' : 'Model_Summary.png'), 'image/png');
+}));
+
+// ---- 🗂 show / hide the 5–11 Dec challenge pages ----
+document.querySelectorAll('#ch-toggle').forEach((b) => b.addEventListener('click', () => {
+  const nav = document.getElementById('page-tabs'); if (!nav) return;
+  const open = !nav.classList.contains('show-ch');
+  nav.classList.toggle('show-ch', open);
+  b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  b.textContent = open ? '🗂 ซ่อน Challenge 5–11 Dec' : '🗂 Challenge 5–11 Dec';
 }));

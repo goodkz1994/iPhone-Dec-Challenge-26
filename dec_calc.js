@@ -245,3 +245,46 @@ dash.calc('dec_hourly', {
     return out.concat([tot]);
   }
 });
+
+// ===== สรุปรายรุ่นรายวัน Dec26 (same layout as the 5–11 Dec page), iPhone WW, from 13 Dec =====
+TK.MSD_MODEL = { 'iPhone 18 Pro': '18P', 'iPhone 18 Pro Max': '18PM', 'iPhone Duo': 'DUO', 'iPhone 17': '17', 'iPhone Air': 'AIR', 'iPhone 17 Pro': '17P', 'iPhone 17 Pro Max': '17PM' };
+dash.calc('model_summary_dec', {
+  inputs: ['dec_sales', 'dec_target', 'dec_meta'],
+  title: 'สรุปรายรุ่นรายวัน Dec26 (iPhone WW)',
+  description: 'ต่อวันตั้งแต่ 13 Dec และต่อรุ่น: Target (เป้าเดือนของรุ่นจากไฟล์ Target by Brand × สัดส่วนวันตาม 8-7-7-9 ปัดเป็นจำนวนเต็มให้รวมเท่าเป้าวัน), Actual, %ACH, ยอดวันเดียวกันของสัปดาห์ก่อน (ทั้งวัน) และ %WoW · 15 / N- = รุ่นอื่น',
+  fn: (sales, target, meta) => {
+    const COLS = ['18P', '18PM', 'DUO', '17', 'AIR', '17P', '17PM', 'OTH'];
+    const S18 = ['18P', '18PM', 'DUO'];
+    const key = (m) => TK.MSD_MODEL[m] || 'OTH';
+    const ip = sales.filter((r) => r.cat === 'IPHONE');
+    const latest = ip.reduce((m, r) => (r.date > m ? r.date : m), '2026-12-01');
+    const asof = ((Array.isArray(meta) ? meta[0] : meta) || {}).asof || '';
+    const by = new Map(); ip.forEach((r) => { const k = r.date + '|' + key(r.model); by.set(k, (by.get(k) || 0) + +r.qty); });
+    const sumOn = (d, m) => by.get(d + '|' + m) || 0;
+    const mt = {}; COLS.forEach((m) => { mt[m] = 0; });
+    target.filter((r) => r.cat === 'IPHONE').forEach((r) => { mt[key(r.model)] += +r.target; });
+    const split = (share) => {
+      const T = Math.round(d3.sum(COLS, (m) => mt[m]) * share);
+      const ex = COLS.map((m) => { const e = mt[m] * share; return { m, e, b: Math.floor(e) }; });
+      const left = T - d3.sum(ex, (x) => x.b);
+      [...ex].sort((a, b) => (b.e - b.b) - (a.e - a.b)).slice(0, Math.max(0, left)).forEach((x) => { x.b += 1; });
+      const o = {}; ex.forEach((x) => { o[x.m] = x.b; }); return o;
+    };
+    const ach = (a, t) => (a == null || !t ? null : Math.round(a / t * 1000) / 10);
+    const wow = (a, l) => (a == null || !l ? null : Math.round((a / l - 1) * 100));
+    const next = TK.addDays(latest, 1);
+    return TK.DEC.days.filter((d) => d >= '2026-12-13').map((d) => {
+      const dd = new Date(d + 'T00:00:00Z'), lw = TK.addDays(d, -7), has = d <= latest;
+      const T = split(TK.decDayShare('IPHONE', d));
+      const row = { date: d, label: TK.DOW[dd.getUTCDay()] + ' ' + dd.getUTCDate() + '/12', period: TK.decWE(d) ? 'Weekend' : 'Weekday', week: 'W' + (TK.decWeek(d) + 1),
+        has_data: has, partial: d === latest && asof.slice(0, 10) === latest, show: d <= next || d === '2026-12-13' };
+      const put = (k, t, a, l) => { row['t_' + k] = t; row['a_' + k] = has ? a : null; row['l_' + k] = l; row['p_' + k] = has ? ach(a, t) : null; row['w_' + k] = has ? wow(a, l) : null; };
+      COLS.forEach((m) => put(m, T[m], sumOn(d, m), sumOn(lw, m)));
+      const grp = (list) => [d3.sum(list, (m) => T[m]), d3.sum(list, (m) => sumOn(d, m)), d3.sum(list, (m) => sumOn(lw, m))];
+      put('T18', ...grp(S18));
+      put('TN', ...grp(COLS.filter((m) => !S18.includes(m))));
+      put('TOT', ...grp(COLS));
+      return row;
+    }).reverse();   // newest day first
+  }
+});
