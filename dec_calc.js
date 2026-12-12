@@ -251,7 +251,7 @@ TK.MSD_MODEL = { 'iPhone 18 Pro': '18P', 'iPhone 18 Pro Max': '18PM', 'iPhone Du
 dash.calc('model_summary_dec', {
   inputs: ['dec_sales', 'dec_target', 'dec_meta'],
   title: 'สรุปรายรุ่นรายวัน Dec26 (iPhone WW)',
-  description: 'ต่อวันตั้งแต่ 13 Dec และต่อรุ่น: Target (เป้าเดือนของรุ่นจากไฟล์ Target by Brand × สัดส่วนวันตาม 8-7-7-9 ปัดเป็นจำนวนเต็มให้รวมเท่าเป้าวัน), Actual, %ACH, ยอดวันเดียวกันของสัปดาห์ก่อน (ทั้งวัน) และ %WoW · 15 / N- = รุ่นอื่น',
+  description: 'ต่อวันตั้งแต่ 1 Dec และต่อรุ่น: Target (เป้าเดือนของรุ่นจากไฟล์ Target by Brand × สัดส่วนวันตาม 8-7-7-9 ปัดเป็นจำนวนเต็มให้รวมเท่าเป้าวัน), Actual, %ACH, ยอดวันเดียวกันของสัปดาห์ก่อน (ทั้งวัน) และ %WoW · 15 / N- = รุ่นอื่น',
   fn: (sales, target, meta) => {
     const COLS = ['18P', '18PM', 'DUO', '17', 'AIR', '17P', '17PM', 'OTH'];
     const S18 = ['18P', '18PM', 'DUO'];
@@ -273,12 +273,13 @@ dash.calc('model_summary_dec', {
     const ach = (a, t) => (a == null || !t ? null : Math.round(a / t * 1000) / 10);
     const wow = (a, l) => (a == null || !l ? null : Math.round((a / l - 1) * 100));
     const next = TK.addDays(latest, 1);
-    return TK.DEC.days.filter((d) => d >= '2026-12-13').map((d) => {
+    return TK.DEC.days.map((d) => {
       const dd = new Date(d + 'T00:00:00Z'), lw = TK.addDays(d, -7), has = d <= latest;
       const T = split(TK.decDayShare('IPHONE', d));
       const row = { date: d, label: TK.DOW[dd.getUTCDay()] + ' ' + dd.getUTCDate() + '/12', period: TK.decWE(d) ? 'Weekend' : 'Weekday', week: 'W' + (TK.decWeek(d) + 1),
-        has_data: has, partial: d === latest && asof.slice(0, 10) === latest, show: d <= next || d === '2026-12-13' };
-      const put = (k, t, a, l) => { row['t_' + k] = t; row['a_' + k] = has ? a : null; row['l_' + k] = l; row['p_' + k] = has ? ach(a, t) : null; row['w_' + k] = has ? wow(a, l) : null; };
+        has_data: has, partial: d === latest && asof.slice(0, 10) === latest && asof.slice(11, 13) < '21', show: d <= next };
+      const noLW = lw < '2026-12-01';   // last week falls in November, which this file does not hold
+      const put = (k, t, a, l) => { if (noLW) l = null; row['t_' + k] = t; row['a_' + k] = has ? a : null; row['l_' + k] = l; row['p_' + k] = has ? ach(a, t) : null; row['w_' + k] = has ? wow(a, l) : null; };
       COLS.forEach((m) => put(m, T[m], sumOn(d, m), sumOn(lw, m)));
       const grp = (list) => [d3.sum(list, (m) => T[m]), d3.sum(list, (m) => sumOn(d, m)), d3.sum(list, (m) => sumOn(lw, m))];
       put('T18', ...grp(S18));
