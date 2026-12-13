@@ -49,7 +49,9 @@ Object.assign(TK, {
   },
   decMetrics(g, X) {
     const r1 = (x) => (x == null || !isFinite(x) ? null : Math.round(x * 10) / 10);
-    g.t_m = Math.round(g.t_m); g.t_td = Math.round(g.t_td); g.t_d = Math.round(g.t_d * 10) / 10;
+    // day target shown as a whole number, and %Ach / Gap of the day use that same number so the row adds up
+    g.t_d_raw = g.t_d_raw ?? g.t_d;
+    g.t_m = Math.round(g.t_m); g.t_td = Math.round(g.t_td); g.t_d = Math.round(g.t_d_raw);
     g.ach_m = g.t_m ? r1(g.a_m / g.t_m * 100) : null;
     g.ach_td = g.t_td ? r1(g.a_m / g.t_td * 100) : null;
     g.gap_td = g.a_m - g.t_td;
@@ -70,7 +72,7 @@ Object.assign(TK, {
     X.T.forEach((r) => { const k = keyOf(r); if (k == null) return; const g = get(k, r), v = +r.target; g.t_m += v; g.t_td += v * X.cum[r.cat]; g.t_d += v * X.ds[r.cat]; });
     X.S.forEach((r) => { const k = keyOf(r); if (k == null) return; const g = get(k, r), q = +r.qty; g.a_m += q; if (r.date === X.day) g.a_d += q; });
     const rows = [...agg.values()].map((g) => TK.decMetrics(g, X));
-    const tot = TK.decMetrics({ key: 'TOTAL', t_m: d3.sum(rows, (g) => g.t_m), t_td: d3.sum(rows, (g) => g.t_td), t_d: d3.sum(rows, (g) => g.t_d), a_m: d3.sum(rows, (g) => g.a_m), a_d: d3.sum(rows, (g) => g.a_d) }, X);
+    const tot = TK.decMetrics({ key: 'TOTAL', t_m: d3.sum(rows, (g) => g.t_m), t_td: d3.sum(rows, (g) => g.t_td), t_d: d3.sum(rows, (g) => g.t_d_raw), a_m: d3.sum(rows, (g) => g.a_m), a_d: d3.sum(rows, (g) => g.a_d) }, X);
     return { rows, tot };
   }
 });
