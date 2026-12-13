@@ -43,7 +43,7 @@ const decCell = (tr, r, [f, , kind, grp]) => {
   if (kind === 'P') { const s = document.createElement('span'); s.className = 'tk-pill'; TK.achPaint(s, v); s.textContent = decPct(v); td.append(s); }
   else if (kind === 'p') { td.textContent = decPct(v); td.classList.add('dim'); }
   else if (kind === 'T') td.textContent = decT(v);
-  else if (kind === 'G') { td.textContent = v == null ? '–' : (v > 0 ? '+' : '') + decN(v); td.className += ' tk-gap'; }
+  else if (kind === 'G') { td.textContent = v == null ? '–' : (v > 0 ? '+' : '') + decN(v); td.className += ' ' + TK.gapCls(v); }
   else td.textContent = v == null ? '–' : decN(v);
   tr.append(td);
 };
@@ -276,7 +276,7 @@ const decCapture = async (src, name) => {
       if (c.kind === 'P') return [decPct(v), col(v)];
       if (c.kind === 'p') return [decPct(v), '#777'];
       if (c.kind === 'T') return [decT(v), '#333'];
-      if (c.kind === 'G') return [v == null ? '–' : (v > 0 ? '+' : '') + decN(v), '#d70015'];
+      if (c.kind === 'G') return [v == null ? '–' : (v > 0 ? '+' : '') + decN(v), TK.gapInk(v)];
       return [v == null ? '–' : decN(v), '#333'];
     });
     drawRow(cells, r.total ? '#f5f5f7' : i % 2 ? '#fafafa' : null, !!r.total);

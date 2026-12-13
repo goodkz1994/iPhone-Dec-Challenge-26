@@ -13,6 +13,10 @@ TK.achPaint = (el, v) => {
   el.style.background = c.formatRgb(); el.style.color = TK.achInk(v); el.style.fontWeight = '700';
 };
 
+// Gap colour: green when ahead (+), red when behind (−)
+TK.gapCls = (v) => 'tk-gap ' + (v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero');
+TK.gapInk = (v) => (v > 0 ? '#1f9d4c' : v < 0 ? '#d70015' : '#6e6e73');
+
 const setTabs = () => {
   const p = dash.params().day;
   const am = dash.data('area_model');
@@ -72,7 +76,7 @@ const rowOf = (el) => {
 dash.draw('num', (el) => {
   const { d, row } = rowOf(el);
   if (d.status === 'loading') { el.textContent = '—'; return; }
-  el.classList.remove('tk-good', 'tk-mid-c', 'tk-bad', 'tk-pill', 'g', 'a', 'r'); el.style.background = ''; el.style.color = ''; el.style.fontWeight = '';
+  el.classList.remove('tk-good', 'tk-mid-c', 'tk-bad', 'tk-pill', 'g', 'a', 'r', 'tk-gap', 'pos', 'neg', 'zero'); el.style.background = ''; el.style.color = ''; el.style.fontWeight = '';
   const v = row ? row[el.dataset.field] : null;
   const f = el.dataset.fmt;
   if (v == null || v === '') { el.textContent = '—'; return; }
@@ -81,7 +85,7 @@ dash.draw('num', (el) => {
   else if (f === 'pct-c') { el.textContent = fP(v); el.classList.add(v >= 80 ? 'tk-good' : v >= 60 ? 'tk-mid-c' : 'tk-bad'); }
   else if (f === 'pill') { el.textContent = fP(v); el.classList.add('tk-pill'); TK.achPaint(el, v); }
   else if (f === 'chg') { el.textContent = fC(v); el.classList.add(v >= 0 ? 'tk-good' : 'tk-bad'); }
-  else if (f === 'signed') { el.textContent = (v > 0 ? '+' : '') + fN(v); el.classList.add('tk-bad'); }
+  else if (f === 'signed') { el.textContent = (v > 0 ? '+' : '') + fN(v); el.classList.add(...TK.gapCls(v).split(' ')); }
   else el.textContent = fN(v);
 });
 
@@ -182,11 +186,11 @@ dash.draw('area-rows', (tb) => {
     cell(tr, fN(r.target_day));
     cell(tr, fN(r.actual));
     pillCell(tr, r.ach_day, r.ach_day);
-    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), 'tk-gap');
+    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), TK.gapCls(r.gap));
     cell(tr, fN(r.target_3d));
     cell(tr, fN(r.actual_3d));
     pillCell(tr, r.ach_3d, r.ach_3d);
-    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), 'tk-gap');
+    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), TK.gapCls(r.gap_3d));
     cell(tr, fN(r.stock18));
     cell(tr, fN(r.stockN));
     tb.append(tr);
@@ -224,10 +228,10 @@ dash.draw('region-rows', (tb) => {
     cell(tr, fN(r.no_sale) + (r.shops ? ' (' + Math.round(r.no_sale / r.shops * 100) + '%)' : ''), r.no_sale ? 'tk-bad' : '');
     cell(tr, fN(r.target_day)); cell(tr, fN(r.actual));
     pillCell(tr, r.ach_day, r.ach_day);
-    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), 'tk-gap');
+    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), TK.gapCls(r.gap));
     cell(tr, fN(r.target_3d)); cell(tr, fN(r.actual_3d));
     pillCell(tr, r.ach_3d, r.ach_3d);
-    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), 'tk-gap');
+    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), TK.gapCls(r.gap_3d));
     cell(tr, fN(r.stock18)); cell(tr, fN(r.stockN));
     tb.append(tr);
   });
@@ -319,7 +323,7 @@ document.querySelectorAll('#shop-capture').forEach((btn) => btn.addEventListener
   drawRow(shopCols().map((c) => c[1]), shopCols().map(() => '#1d1d1f'), '#f5f5f7', true);
   rows.forEach((r, i) => {
     const vals = shopCols().map(([f]) => (/^(target|actual|gap)/.test(f) && r[f] != null ? fN(r[f]) : cellText(r, f) || '–'));
-    const colors = shopCols().map(([f]) => (f === 'ach' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? '#d70015' : '#333'));
+    const colors = shopCols().map(([f]) => (f === 'ach' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? TK.gapInk(r[f]) : '#333'));
     drawRow(vals, colors, i % 2 ? '#fafafa' : null, false);
   });
   cv.toBlob((blob) => showShot(blob, 'By_Shop_' + dayTag() + '.png'), 'image/png');
@@ -365,7 +369,7 @@ document.querySelectorAll('#area-capture').forEach((btn) => btn.addEventListener
       if (f === 'region_group' || f === 'area') return r[f] || '';
       return fN(r[f]);
     });
-    const colors = COLS.map(([f]) => (f === 'ach_day' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? '#d70015' : f === 'no_sale' && r.no_sale ? '#c8102e' : f === 'region_group' ? '#888' : '#222'));
+    const colors = COLS.map(([f]) => (f === 'ach_day' || f === 'ach_3d' ? tone(r[f]) : f === 'gap' || f === 'gap_3d' ? TK.gapInk(r[f]) : f === 'no_sale' && r.no_sale ? '#c8102e' : f === 'region_group' ? '#888' : '#222'));
     drawRow(vals, colors, tot ? '#f3f3f3' : isTop ? '#e6f4ec' : isBot ? '#fff0ef' : null, tot, isTop ? '#34c759' : isBot ? '#ff3b30' : null);
   });
   cv.toBlob((blob) => showShot(blob, 'By_Area_' + dayTag() + '.png'), 'image/png');
@@ -436,10 +440,10 @@ dash.draw('shop-rows', (tb) => {
     cell(tr, r.shop, 'l'); cell(tr, r.area, 'l dim'); cell(tr, r.type_shop, 'l dim');
     cell(tr, fN(r.target_day), r.target_day ? '' : 'dim'); cell(tr, fN(r.actual), r.actual ? '' : 'tk-bad');
     if (r.ach == null) cell(tr, '–', 'dim'); else pillCell(tr, r.ach, r.ach);
-    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), 'tk-gap');
+    cell(tr, (r.gap > 0 ? '+' : '') + fN(r.gap), TK.gapCls(r.gap));
     cell(tr, fN(r.target_3d), r.target_3d ? '' : 'dim'); cell(tr, fN(r.actual_3d), r.actual_3d ? '' : 'dim');
     if (r.ach_3d == null) cell(tr, '–', 'dim'); else pillCell(tr, r.ach_3d, r.ach_3d);
-    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), 'tk-gap');
+    cell(tr, (r.gap_3d > 0 ? '+' : '') + fN(r.gap_3d), TK.gapCls(r.gap_3d));
     tb.append(tr);
   });
 });
