@@ -293,7 +293,7 @@ const decLineText = () => {
   const kpi = get('dec_kpi'), reg = get('dec_region'), area = get('dec_area'), fam = get('dec_family');
   if (!kpi || !kpi[0] || !reg || !area || !fam) return null;
   const k = kpi[0], byDay = k.rank !== 'm';
-  const n = (v) => decN(Math.round(v || 0)), sg = (v) => (v > 0 ? '+' : v < 0 ? '-' : '') + decN(Math.abs(Math.round(v || 0)));
+  const n = (v) => decN(Math.round(v || 0)), sg = (v) => { const r = Math.round(v || 0); return (r > 0 ? '+' : r < 0 ? '-' : '') + decN(Math.abs(r)); };
   const ach = (r) => (byDay ? r.ach_d : r.ach_td);
   const pair = (r) => (byDay ? n(r.a_d) + ' / ' + decT(r.t_d) : n(r.a_m) + ' / ' + n(r.t_td)) + ' = ' + decPct(ach(r));
   const L = [];
