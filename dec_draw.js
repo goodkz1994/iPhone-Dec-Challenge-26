@@ -32,6 +32,15 @@ dash.draw('dec-sel', (sel) => {
 const decPct = (v) => (v == null ? '–' : d3.format('.1f')(v) + '%');
 const decT = (v) => (v == null ? '–' : decN(Math.round(v)));
 const decTone = (v) => (v == null ? '' : v >= 100 ? 'g' : v >= 80 ? 'a' : 'r');
+// Week pages (WK51) reuse the month layout: the same columns, with week words in the headings
+const DEC_WK_WORDS = { 'Target เดือน': 'Target WK', 'Actual MTD': 'Actual WTD', '%Ach เดือน': '%Ach WK', 'เดือน (MTD)': 'สัปดาห์ (WTD)' };
+const decIsWk = () => { const k = dash.data('dec_kpi'); return k.status === 'ok' && !!k.data[0] && k.data[0].mode === 'wk'; };
+const decL = (t) => {
+  if (!decIsWk()) return t;
+  const k = dash.data('dec_kpi').data[0];
+  if (t === 'เดือน (MTD)') return k.wk_label + ' · ' + k.wk_range + ' (WTD)';
+  return (DEC_WK_WORDS[t] || t).replace(/WK$/, k.wk_label);
+};
 const DEC_COLS = [
   ['t_m', 'Target เดือน', 'T', 'm'], ['t_td', 'Target ถึงวันที่', 'T', 'm'], ['a_m', 'Actual MTD', 'N', 'm'], ['ach_td', '%Ach ถึงวันที่', 'P', 'm'],
   ['ach_m', '%Ach เดือน', 'p', 'm'], ['rr_m', 'Runrate', 'N', 'm'], ['rr_m_pct', '%Runrate', 'P', 'm'],
@@ -78,11 +87,11 @@ dash.draw('dec-table', (el) => {
   const thead = document.createElement('thead');
   const h1 = document.createElement('tr'), h2 = document.createElement('tr');
   const th0 = document.createElement('th'); th0.colSpan = first.length; th0.className = 'l'; h1.append(th0);
-  const g1 = document.createElement('th'); g1.colSpan = 7; g1.textContent = 'เดือน (MTD)'; g1.className = 'dec-gm';
+  const g1 = document.createElement('th'); g1.colSpan = 7; g1.textContent = decL('เดือน (MTD)'); g1.className = 'dec-gm';
   const g2 = document.createElement('th'); g2.colSpan = DEC_COLS.filter((c) => c[3] === 'd').length; g2.textContent = 'วันที่เลือก'; g2.className = 'dec-gd';
   h1.append(g1, g2);
   first.forEach(([, t]) => { const th = document.createElement('th'); th.className = 'l'; th.textContent = t; h2.append(th); });
-  DEC_COLS.forEach(([, t, , g]) => { const th = document.createElement('th'); th.textContent = t; if (g === 'd') th.className = 'dec-d'; h2.append(th); });
+  DEC_COLS.forEach(([, t, , g]) => { const th = document.createElement('th'); th.textContent = decL(t); if (g === 'd') th.className = 'dec-d'; h2.append(th); });
   thead.append(h1, h2); tb.append(thead);
   const body = document.createElement('tbody');
   const rows = decRowsOf(src, d);
@@ -178,8 +187,11 @@ dash.draw('dec-daily-rows', (tb) => {
     const c = (t, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = t; tr.append(td); return td; };
     c(r.label + ' ธ.ค.', 'l'); c(r.dow + (r.we ? ' · WE' : ' · WD'), 'l dim'); c(r.week, 'dim');
     c(decN(r.target)); c(r.actual == null ? '—' : decN(r.actual));
+    const gd = c(r.gap == null ? '—' : (r.gap > 0 ? '+' : '') + decN(r.gap)); if (r.gap != null) gd.className = TK.gapCls(r.gap);
     const p = c(''); if (r.ach != null) { const s = document.createElement('span'); s.className = 'tk-pill'; TK.achPaint(s, r.ach); s.textContent = decPct(r.ach); p.append(s); } else p.textContent = '—';
     c(decN(r.cum_target)); c(r.cum_actual == null ? '—' : decN(r.cum_actual));
+    const cg = r.cum_actual == null ? null : r.cum_actual - r.cum_target;
+    const gc = c(cg == null ? '—' : (cg > 0 ? '+' : '') + decN(cg)); if (cg != null) gc.className = TK.gapCls(cg);
     const q = c(''); if (r.cum_ach != null) { const s = document.createElement('span'); s.className = 'tk-pill'; TK.achPaint(s, r.cum_ach); s.textContent = decPct(r.cum_ach); q.append(s); } else q.textContent = '—';
     tb.append(tr);
   });
@@ -188,7 +200,7 @@ dash.draw('dec-daily-rows', (tb) => {
 document.querySelectorAll('#dec-shop-export').forEach((btn) => btn.addEventListener('click', async () => {
   const d = dash.data('dec_shop'); if (d.status !== 'ok') return;
   const k = dash.data('dec_kpi'); const kk = k.status === 'ok' && k.data[0] ? k.data[0] : {};
-  const cols = [['shop_code', 'Shop Code'], ['label', 'Shop'], ['region', 'Region'], ['area', 'Area'], ['type_shop', 'Type']].concat(DEC_COLS.map(([f, t]) => [f, t]));
+  const cols = [['shop_code', 'Shop Code'], ['label', 'Shop'], ['region', 'Region'], ['area', 'Area'], ['type_shop', 'Type']].concat(DEC_COLS.map(([f, t]) => [f, decL(t)]));
   const esc = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = [cols.map((c) => esc(c[1])).join(',')].concat(decRowsOf('dec_shop', d).map((r) => cols.map(([f]) => esc(r[f])).join(',')));
   try { const dl = await claude.use('downloads'); if (dl) await dl.save({ filename: 'Dec26_' + (kk.cat_label || 'iPhone').replace(/\W+/g, '') + '_By_Shop_' + (kk.day || '') + '.csv', data: '﻿' + lines.join('\n') }); } catch (e) { /* declined or unavailable */ }
@@ -228,7 +240,7 @@ const decCapture = async (src, name) => {
   try { await document.fonts.load('600 16px Sarabun'); } catch (e) { /* system font */ }
   const first = decFirst(src);
   const cols = first.map(([f, t]) => ({ f, t, w: f === 'label' && src === 'dec_shop' ? 260 : DEC_CAP_W[f] || 120, left: true }))
-    .concat(DEC_COLS.map(([f, t, kind, grp]) => ({ f, t, kind, grp, w: f === 'ach_m' ? 82 : 96, left: false })));
+    .concat(DEC_COLS.map(([f, t, kind, grp]) => ({ f, t: decL(t), kind, grp, w: f === 'ach_m' ? 82 : 96, left: false })));
   const RH = 30, HEAD = 96, PAD = 20, TW = d3.sum(cols, (c) => c.w);
   const width = TW + PAD * 2, height = HEAD + RH * (rows.length + 2) + PAD * 2;
   const s = 2, cv = document.createElement('canvas'); cv.width = width * s; cv.height = height * s;
@@ -245,7 +257,7 @@ const decCapture = async (src, name) => {
   const wFirst = d3.sum(cols.filter((c) => c.left), (c) => c.w), wM = d3.sum(cols.filter((c) => c.grp === 'm'), (c) => c.w), wD = d3.sum(cols.filter((c) => c.grp === 'd'), (c) => c.w);
   g.fillStyle = '#f5f5f7'; g.fillRect(PAD + wFirst, y - 20, wM, RH); g.fillStyle = '#e8f2fd'; g.fillRect(PAD + wFirst + wM, y - 20, wD, RH);
   g.font = '700 14px Sarabun, sans-serif'; g.textAlign = 'center';
-  g.fillStyle = '#1d1d1f'; g.fillText('เดือน (MTD)', PAD + wFirst + wM / 2, y);
+  g.fillStyle = '#1d1d1f'; g.fillText(decL('เดือน (MTD)'), PAD + wFirst + wM / 2, y);
   g.fillStyle = '#0071e3'; g.fillText('วันที่เลือก · ' + (kk.day_label || ''), PAD + wFirst + wM + wD / 2, y);
   y += RH;
   const drawRow = (cells, bg, bold) => {
@@ -305,12 +317,13 @@ const decLineText = () => {
   if (k.partial) L.push('Runrate วัน ' + n(k.rr_d) + ' (' + decPct(k.rr_d_pct) + ')');
   if (!byDay) {   // the month block is only in the %Ach Month text
     L.push('');
-    L.push('🗓 เดือน Dec: Target ' + n(k.t_m) + ' · Actual MTD ' + n(k.a_m));
-    L.push('Target ถึงวันที่ ' + n(k.t_td) + ' · %Ach Month ' + decPct(k.ach_td) + ' · Gap ' + sg(k.gap_td));
+    const wkm = k.mode === 'wk';
+    L.push(wkm ? '🗓 ' + k.wk_label + ' (' + k.wk_range + '): Target ' + n(k.t_m) + ' · Actual WTD ' + n(k.a_m) : '🗓 เดือน Dec: Target ' + n(k.t_m) + ' · Actual MTD ' + n(k.a_m));
+    L.push('Target ถึงวันที่ ' + n(k.t_td) + ' · ' + (wkm ? '%Ach Week ' : '%Ach Month ') + decPct(k.ach_td) + ' · Gap ' + sg(k.gap_td));
     L.push('Runrate ' + n(k.rr_m) + ' (' + decPct(k.rr_m_pct) + ') · ต้องขาย/วัน ' + n(k.need_per_day));
   }
   L.push('');
-  L.push('📍 Region (' + (byDay ? 'วันนี้' : 'MTD') + ')');
+  L.push('📍 Region (' + (byDay ? 'วันนี้' : k.mode === 'wk' ? 'WTD' : 'MTD') + ')');
   reg.filter((r) => !r.total).forEach((r) => L.push(r.label + ': ' + pair(r)));
   const ar = area.filter((r) => !r.total && ach(r) != null);
   if (ar.length) {
@@ -326,7 +339,7 @@ const decLineText = () => {
   const fm = fam.filter((r) => !r.total && (byDay ? r.t_d > 0 || r.a_d > 0 : r.t_td > 0 || r.a_m > 0));
   if (fm.length) {
     L.push('');
-    L.push('📦 By Model (' + (byDay ? 'วันนี้' : 'MTD') + ')');
+    L.push('📦 By Model (' + (byDay ? 'วันนี้' : k.mode === 'wk' ? 'WTD' : 'MTD') + ')');
     fm.forEach((r) => L.push(r.label + ': ' + pair(r)));
   }
   return L.join('\n');
@@ -362,7 +375,7 @@ dash.draw('dec-ring', (el) => {
   if (!row) { svg.append('text').attr('x', 65).attr('y', 70).attr('text-anchor', 'middle').text(d.status === 'error' ? '!' : '—'); return; }
   svg.append('text').attr('x', 65).attr('y', 62).attr('text-anchor', 'middle').attr('font-size', 24).attr('font-weight', 700).text(decPct(row.ach_td));
   svg.append('text').attr('x', 65).attr('y', 82).attr('text-anchor', 'middle').attr('font-size', 11).attr('opacity', .9).text(decN(row.a_m) + ' / ' + decN(row.t_td));
-  svg.append('text').attr('x', 65).attr('y', 97).attr('text-anchor', 'middle').attr('font-size', 9).attr('opacity', .75).text('%Ach Month');
+  svg.append('text').attr('x', 65).attr('y', 97).attr('text-anchor', 'middle').attr('font-size', 9).attr('opacity', .75).text(row.mode === 'wk' ? '%Ach ' + row.wk_label : '%Ach Month');
 });
 
 // ===== Trends Daily Sale (stacked bars by model group vs day target) =====

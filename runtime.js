@@ -12,7 +12,8 @@
     dec_sales: 'data/dec_sales.csv',
     dec_target: 'data/dec_target.csv',
     dec_shops: 'data/dec_shops.csv',
-    dec_meta: 'data/dec_meta.json'
+    dec_meta: 'data/dec_meta.json',
+    wk_target: 'data/wk_target.csv'
   };
   const raw = {}, status = {}, calcs = {}, order = [], draws = {}, onDataFns = [], cache = {};
   const DEFAULT_PARAMS = { period: 'dec', dcat: 'IPHONE' };   // the page opens on Performance iPhone Dec26

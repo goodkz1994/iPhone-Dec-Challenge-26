@@ -23,9 +23,9 @@ const setTabs = () => {
   const latest = am.status === 'ok' ? am.data.reduce((m, r) => (r.date > m ? r.date : m), '') : '';
   const day = !p || (latest && p > latest && !TK.CH_DAYS.includes(p)) ? latest : p;
   const P = TK.P(), page = ['ms', 'msd', 'dec'].includes((dash.params() || {}).period) ? dash.params().period : P.key;
-  const dcat = (dash.params() || {}).dcat === 'IPAD' ? 'IPAD' : 'IPHONE';
+  const dcat = (dash.params() || {}).dcat === 'IPAD' ? 'IPAD' : 'IPHONE', dwk = (dash.params() || {}).dwk === 'WK51' ? 'WK51' : '';
   document.querySelectorAll('.tk-page').forEach((b) => {
-    const on = b.dataset.period === page && (!b.dataset.dcat || b.dataset.dcat === dcat);
+    const on = b.dataset.period === page && (!b.dataset.dcat || b.dataset.dcat === dcat) && (b.dataset.dwk || '') === (page === 'dec' ? dwk : '');
     b.className = 'tk-page' + (on ? ' is-on' : '');
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
@@ -51,7 +51,7 @@ dash.onData(syncRank);
 document.querySelectorAll('.tk-seg-b').forEach((b) => b.addEventListener('click', () => { dash.setParams({ rankby: b.dataset.rankby }); syncRank(); }));
 document.querySelectorAll('.tk-page').forEach((b) => b.addEventListener('click', () => {
   const k = b.dataset.period;
-  if (!TK.PERIODS[k]) { dash.setParams(b.dataset.dcat ? { period: k, dcat: b.dataset.dcat } : { period: k }); setTabs(); return; }   // the model summary tab
+  if (!TK.PERIODS[k]) { dash.setParams(b.dataset.dcat ? { period: k, dcat: b.dataset.dcat, dwk: b.dataset.dwk || '' } : { period: k }); setTabs(); return; }   // the model summary tab
   const days = TK.PERIODS[k].days;
   const am = dash.data('area_model');
   const latest = am.status === 'ok' ? am.data.reduce((m, r) => (r.date > m ? r.date : m), '') : '';
