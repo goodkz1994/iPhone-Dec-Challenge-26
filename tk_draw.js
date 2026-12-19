@@ -23,7 +23,7 @@ const setTabs = () => {
   const latest = am.status === 'ok' ? am.data.reduce((m, r) => (r.date > m ? r.date : m), '') : '';
   const day = !p || (latest && p > latest && !TK.CH_DAYS.includes(p)) ? latest : p;
   const P = TK.P(), page = ['ms', 'msd', 'dec'].includes((dash.params() || {}).period) ? dash.params().period : P.key;
-  const dcat = (dash.params() || {}).dcat === 'IPAD' ? 'IPAD' : 'IPHONE', dwk = (dash.params() || {}).dwk === 'WK51' ? 'WK51' : '';
+  const dcat = (dash.params() || {}).dcat === 'IPAD' ? 'IPAD' : 'IPHONE', dwk = ['WK51', 'WK52'].includes((dash.params() || {}).dwk) ? dash.params().dwk : '';
   document.querySelectorAll('.tk-page').forEach((b) => {
     const on = b.dataset.period === page && (!b.dataset.dcat || b.dataset.dcat === dcat) && (b.dataset.dwk || '') === (page === 'dec' ? dwk : '');
     b.className = 'tk-page' + (on ? ' is-on' : '');

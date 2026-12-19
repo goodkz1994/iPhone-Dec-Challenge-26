@@ -14,12 +14,13 @@ Object.assign(TK, {
   decCumShare(cat, d) { return d3.sum(TK.DEC.days.filter((x) => x <= d), (x) => TK.decDayShare(cat, x)); },
   decP() {
     const p = dash.params() || {};
-    const wk = p.dwk === 'WK51' ? 'WK51' : '';
+    const wk = ['WK51', 'WK52'].includes(p.dwk) ? p.dwk : '';
     return { wk, cat: wk ? 'IPHONE' : ['IPHONE', 'IPAD', 'ALL'].includes(p.dcat) ? p.dcat : 'IPHONE', day: p.dday || '', region: p.dregion || '', area: p.darea || '', type: p.dtype || '', rank: p.drank === 'm' ? 'm' : 'day' };
   },
   // Filters the rows once per parameter set; every Dec26 calc uses the same result
   // Tactical weekly target (WK51 = Mon 14 – Sun 20 Dec): area × day from the Tactical Target file, split to shops by %Portion
-  WK: { WK51: { start: '2026-12-14', end: '2026-12-20', label: 'WK51', range: '14–20 Dec' } },
+  // WK52 = Mon 21 – Sun 27 Dec: every shop's WK51 target on the same weekday × 3
+  WK: { WK51: { start: '2026-12-14', end: '2026-12-20', label: 'WK51', range: '14–20 Dec' }, WK52: { start: '2026-12-21', end: '2026-12-27', label: 'WK52', range: '21–27 Dec' } },
   wkDays(w) { const o = []; for (let d = w.start; d <= w.end; d = TK.addDays(d, 1)) o.push(d); return o; },
   decPrep(sales, target, shops, meta, wk) {
     const P = TK.decP();
@@ -118,7 +119,7 @@ dash.calc('dec_kpi', {
       page_title: X.W ? 'iPhone ' + X.W.label + ' (' + X.W.range + ')' : 'Performance ' + (X.P.cat === 'ALL' ? 'iPhone + iPad' : X.P.cat === 'IPAD' ? 'iPad' : 'iPhone') + ' Dec26',
       rank: X.P.rank, rank_label: X.P.rank === 'm' ? (X.W ? '%Ach Week' : '%Ach Month') : '%Ach Day',
       scope: [X.P.region, X.P.area, X.P.type].filter(Boolean).join(' · ') || 'ทั้งหมด (Retail WW)',
-      need_per_day: Math.max(0, Math.ceil((tot.t_m - tot.a_m) / Math.max(1, (X.W ? 7 - (X.days.indexOf(X.day) + 1) : 31 - +X.day.slice(8, 10)) + (X.partial ? 1 - X.frac : 0)))),
+      need_per_day: Math.max(0, Math.ceil((tot.t_m - tot.a_m) / Math.max(1, (X.W ? (X.latest < X.W.start ? 7 : 7 - (X.days.indexOf(X.day) + 1)) : 31 - +X.day.slice(8, 10)) + (X.partial ? 1 - X.frac : 0)))),
       unmapped: X.unmapped,
       t_d_show: Math.round(tot.t_d), gap_d_show: Math.round(tot.a_d - tot.t_d)
     })];

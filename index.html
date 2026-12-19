@@ -64,11 +64,11 @@ body { margin: 0; background: #f5f5f7; color: var(--color-fg); }
 .tk > #model-summary { order: -1; }
 /* the 📊 tab is on when its button has is-on (set by the tab script) */
 .tk:not(:has(.tk-page[data-period="ms"].is-on)) > #model-summary { display: none; }
-/* WK51 tab: same page as Performance iPhone, week words instead of month words */
+/* week tabs (WK51 / WK52): same page as Performance iPhone, week words instead of month words */
 .lw, .lw-only { display: none; }
-.tk:has(.tk-page[data-dwk="WK51"].is-on) .lw { display: inline; }
-.tk:has(.tk-page[data-dwk="WK51"].is-on) .lw-only { display: block; }
-.tk:has(.tk-page[data-dwk="WK51"].is-on) .lm, .tk:has(.tk-page[data-dwk="WK51"].is-on) .lm-only, .tk:has(.tk-page[data-dwk="WK51"].is-on) > #dec-week { display: none; }
+.tk:has(.tk-page[data-dwk].is-on) .lw { display: inline; }
+.tk:has(.tk-page[data-dwk].is-on) .lw-only { display: block; }
+.tk:has(.tk-page[data-dwk].is-on) .lm, .tk:has(.tk-page[data-dwk].is-on) .lm-only, .tk:has(.tk-page[data-dwk].is-on) > #dec-week { display: none; }
 .tk > #model-summary-dec { order: -1; }
 .tk:not(:has(.tk-page[data-period="msd"].is-on)) > #model-summary-dec { display: none; }
 .tk:has(.tk-page[data-period="msd"].is-on) > section:not(#model-summary-dec), .tk:has(.tk-page[data-period="msd"].is-on) #day-tabs, .tk:has(.tk-page[data-period="msd"].is-on) > .tk-linebox { display: none; }
@@ -242,9 +242,9 @@ body { margin: 0; background: #f5f5f7; color: var(--color-fg); }
 <div class="tk">
   <header class="tk-head tk-hero" id="header">
     <div class="tk-hero-text dec-hero">
-      <p class="tk-kicker">Performance · Retail WW · <span class="lm">Dec 2026</span><span class="lw">Tactical Target WK51</span></p>
+      <p class="tk-kicker">Performance · Retail WW · <span class="lm">Dec 2026</span><span class="lw">Tactical Target <span data-draw="num" data-source="dec_kpi" data-field="wk_label" data-row="0" data-fmt="text">—</span></span></p>
       <h1 class="tk-title"><span data-draw="num" data-source="dec_kpi" data-field="page_title" data-row="0" data-fmt="text">—</span> — <span data-draw="num" data-source="dec_kpi" data-field="day_label" data-row="0" data-fmt="text">—</span></h1>
-      <p class="tk-sub">ข้อมูล ณ <span data-draw="num" data-source="dec_kpi" data-field="asof_label" data-row="0" data-fmt="text">—</span> น. · Target <span class="lm">เดือน</span><span class="lw">WK51</span> <span data-draw="num" data-source="dec_kpi" data-field="t_m" data-row="0">—</span> · Actual <span class="lm">MTD</span><span class="lw">WTD</span> <span data-draw="num" data-source="dec_kpi" data-field="a_m" data-row="0">—</span> · <span data-draw="num" data-source="dec_kpi" data-field="week" data-row="0" data-fmt="text">—</span></p>
+      <p class="tk-sub">ข้อมูล ณ <span data-draw="num" data-source="dec_kpi" data-field="asof_label" data-row="0" data-fmt="text">—</span> น. · Target <span class="lm">เดือน</span><span class="lw"><span data-draw="num" data-source="dec_kpi" data-field="wk_label" data-row="0" data-fmt="text">—</span></span> <span data-draw="num" data-source="dec_kpi" data-field="t_m" data-row="0">—</span> · Actual <span class="lm">MTD</span><span class="lw">WTD</span> <span data-draw="num" data-source="dec_kpi" data-field="a_m" data-row="0">—</span> · <span data-draw="num" data-source="dec_kpi" data-field="week" data-row="0" data-fmt="text">—</span></p>
     </div>
     <div class="tk-hero-text ch-hero">
       <p class="tk-kicker">Game Plan iPhone · WW · 5 – 11 Dec 2026</p>
@@ -298,12 +298,13 @@ body { margin: 0; background: #f5f5f7; color: var(--color-fg); }
     <div class="tk-pages" id="page-tabs" role="group" aria-label="เลือกหน้า">
       <button class="tk-page" type="button" data-period="dec" data-dcat="IPHONE">📱 Performance iPhone<small>Dec26</small></button>
       <button class="tk-page" type="button" data-period="dec" data-dcat="IPAD">📱 Performance iPad<small>Dec26</small></button>
-      <button class="tk-page" type="button" data-period="dec" data-dcat="IPHONE" data-dwk="WK51">🎯 iPhone WK51<small>14–20 Dec</small></button>
+      <button class="tk-page" type="button" data-period="dec" data-dcat="IPHONE" data-dwk="WK52">🎯 iPhone WK52<small>21–27 Dec</small></button>
       <button class="tk-page" type="button" data-period="msd">📊 สรุปรายรุ่น<small>รายวัน Dec26</small></button>
     </div>
     <details class="ch-menu" id="ch-menu">
       <summary title="หน้า Challenge 5–11 Dec (ซ่อนไว้)" aria-label="หน้า Challenge 5–11 Dec">⋯</summary>
       <div class="ch-menu-list">
+        <button class="tk-page ch" type="button" data-period="dec" data-dcat="IPHONE" data-dwk="WK51">🎯 iPhone WK51<small>14–20 Dec</small></button>
         <button class="tk-page ch" type="button" data-period="all">ภาพรวม 5–11 Dec<small>เป้า 3,510</small></button>
         <button class="tk-page ch" type="button" data-period="we">Weekend 5–7 Dec<small>เป้า 650/วัน</small></button>
         <button class="tk-page ch" type="button" data-period="wd">Weekday 8–11 Dec<small>เป้า 390/วัน</small></button>
@@ -463,20 +464,20 @@ body { margin: 0; background: #f5f5f7; color: var(--color-fg); }
       <label class="dec-lab">Type Shop <select data-draw="dec-sel" data-kind="type" aria-label="Type Shop"></select></label>
       <button class="tk-btn" type="button" id="dec-reset">ล้างตัวกรอง</button>
     </div>
-    <p class="tk-small dim lw-only">Target WK51 จากไฟล์ Tactical Target WK51: เป้ารายวันของแต่ละ Area (จ.–ศ. / ส.–อา.) กระจายลงร้านตาม %Portion ในชีต Shop · Actual WTD = ยอด iPhone ตั้งแต่จันทร์ 14 Dec ถึงวันที่เลือก · Runrate WK51 = Actual WTD ÷ วันที่ผ่านไป × 7 · Region ตามชีต Shop (UPC - Central Northeast อยู่ UPC I)</p>
+    <p class="tk-small dim lw-only">Target WK51 จากไฟล์ Tactical Target WK51: เป้ารายวันของแต่ละ Area (จ.–ศ. / ส.–อา.) กระจายลงร้านตาม %Portion ในชีต Shop · <b>Target WK52 = Target WK51 × 3</b> (ร้านเดียวกัน วันเดียวกันของสัปดาห์) · Actual WTD = ยอด iPhone ตั้งแต่วันจันทร์ของสัปดาห์ถึงวันที่เลือก · Runrate = Actual WTD ÷ วันที่ผ่านไป × 7 · Region ตามชีต Shop (UPC - Central Northeast อยู่ UPC I)</p>
     <p class="tk-small dim lm-only">Target จาก Target by Brand Dec'26 V.2 (รายร้าน × รุ่น) แบ่งรายสัปดาห์ 8-7-7-9: iPhone 24.93% / 22.37% / 20.29% / 32.41% · iPad 29% / 24% / 23% / 24% แล้วหารเท่ากันทุกวันในสัปดาห์ · Runrate เดือน = Actual MTD ÷ วันที่ผ่านไป × 31 · Runrate วัน = Actual วันนี้ ÷ สัดส่วนเวลาที่ผ่านไป (10:00–20:00) · ไม่นับร้านที่ไม่อยู่ในไฟล์ Target (<span data-draw="num" data-source="dec_kpi" data-field="unmapped" data-row="0">—</span> เครื่อง)</p>
   </section>
 
   <section class="tk-card dec" id="dec-kpis">
     <div class="dec-kgrid">
       <div class="dec-kblock">
-        <h3 class="dec-kh"><span class="lm">เดือน Dec (MTD)</span><span class="lw">WK51 · 14–20 Dec (WTD)</span></h3>
+        <h3 class="dec-kh"><span class="lm">เดือน Dec (MTD)</span><span class="lw"><span data-draw="num" data-source="dec_kpi" data-field="wk_label" data-row="0" data-fmt="text">—</span> · <span data-draw="num" data-source="dec_kpi" data-field="wk_range" data-row="0" data-fmt="text">—</span> (WTD)</span></h3>
         <div class="dec-cards">
-          <div class="dec-k"><p class="tk-label"><span class="lm">Target เดือน</span><span class="lw">Target WK51</span></p><div class="tk-mid"><span data-draw="num" data-source="dec_kpi" data-field="t_m" data-row="0">—</span></div></div>
-          <div class="dec-k"><p class="tk-label"><span class="lm">Actual MTD</span><span class="lw">Actual WTD</span></p><div class="tk-mid"><span data-draw="num" data-source="dec_kpi" data-field="a_m" data-row="0">—</span></div><p class="tk-small"><span class="lm">%Ach เดือน</span><span class="lw">%Ach WK51</span> <span data-draw="num" data-source="dec_kpi" data-field="ach_m" data-row="0" data-fmt="pct">—</span></p></div>
-          <div class="dec-k"><p class="tk-label"><span class="lm">Target ถึงวันที่ (8-7-7-9)</span><span class="lw">Target ถึงวันที่ (WK51)</span></p><div class="tk-mid"><span data-draw="num" data-source="dec_kpi" data-field="t_td" data-row="0">—</span></div><p class="tk-small">%Ach <span data-draw="num" data-source="dec_kpi" data-field="ach_td" data-row="0" data-fmt="pill">—</span> · Gap <span data-draw="num" data-source="dec_kpi" data-field="gap_td" data-row="0" data-fmt="signed">—</span></p></div>
-          <div class="dec-k"><p class="tk-label"><span class="lm">Runrate เดือน</span><span class="lw">Runrate WK51</span></p><div class="tk-mid"><span data-draw="num" data-source="dec_kpi" data-field="rr_m" data-row="0">—</span></div><p class="tk-small">%Runrate <span data-draw="num" data-source="dec_kpi" data-field="rr_m_pct" data-row="0" data-fmt="pill">—</span></p></div>
-          <div class="dec-k"><p class="tk-label"><span class="lm">ต้องขายเฉลี่ย/วัน ที่เหลือ</span><span class="lw">ต้องขายเฉลี่ย/วัน ที่เหลือของสัปดาห์</span></p><div class="tk-mid"><span data-draw="num" data-source="dec_kpi" data-field="need_per_day" data-row="0">—</span></div><p class="tk-small"><span class="lm">เพื่อให้ถึง Target เดือน</span><span class="lw">เพื่อให้ถึง Target WK51</span></p></div>
+          <div class="dec-k"><p class="tk-label"><span class="lm">Target เดือน</span><span class="lw">Target <span data-draw="num" data-source="dec_kpi" data-field="wk_label" data-row="0" data-fmt="text">—</span></span></p><div class="tk-mid"><span data-draw="num" data-source="dec_kpi" data-field="t_m" data-row="0">—</span></div></div>
+          <div class="dec-k"><p class="tk-label"><span class="lm">Actual MTD</span><span class="lw">Actual WTD</span></p><div class="tk-mid"><span data-draw="num" data-source="dec_kpi" data-field="a_m" data-row="0">—</span></div><p class="tk-small"><span class="lm">%Ach เดือน</span><span class="lw">%Ach <span data-draw="num" data-source="dec_kpi" data-field="wk_label" data-row="0" data-fmt="text">—</span></span> <span data-draw="num" data-source="dec_kpi" data-field="ach_m" data-row="0" data-fmt="pct">—</span></p></div>
+          <div class="dec-k"><p class="tk-label"><span class="lm">Target ถึงวันที่ (8-7-7-9)</span><span class="lw">Target ถึงวันที่ (<span data-draw="num" data-source="dec_kpi" data-field="wk_label" data-row="0" data-fmt="text">—</span>)</span></p><div class="tk-mid"><span data-draw="num" data-source="dec_kpi" data-field="t_td" data-row="0">—</span></div><p class="tk-small">%Ach <span data-draw="num" data-source="dec_kpi" data-field="ach_td" data-row="0" data-fmt="pill">—</span> · Gap <span data-draw="num" data-source="dec_kpi" data-field="gap_td" data-row="0" data-fmt="signed">—</span></p></div>
+          <div class="dec-k"><p class="tk-label"><span class="lm">Runrate เดือน</span><span class="lw">Runrate <span data-draw="num" data-source="dec_kpi" data-field="wk_label" data-row="0" data-fmt="text">—</span></span></p><div class="tk-mid"><span data-draw="num" data-source="dec_kpi" data-field="rr_m" data-row="0">—</span></div><p class="tk-small">%Runrate <span data-draw="num" data-source="dec_kpi" data-field="rr_m_pct" data-row="0" data-fmt="pill">—</span></p></div>
+          <div class="dec-k"><p class="tk-label"><span class="lm">ต้องขายเฉลี่ย/วัน ที่เหลือ</span><span class="lw">ต้องขายเฉลี่ย/วัน ที่เหลือของสัปดาห์</span></p><div class="tk-mid"><span data-draw="num" data-source="dec_kpi" data-field="need_per_day" data-row="0">—</span></div><p class="tk-small"><span class="lm">เพื่อให้ถึง Target เดือน</span><span class="lw">เพื่อให้ถึง Target <span data-draw="num" data-source="dec_kpi" data-field="wk_label" data-row="0" data-fmt="text">—</span></span></p></div>
         </div>
       </div>
       <div class="dec-kblock">
