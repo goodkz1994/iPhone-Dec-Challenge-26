@@ -35,7 +35,10 @@ Object.assign(TK, {
     const okCat = (c) => P.cat === 'ALL' || c === P.cat;
     const latest = sales.reduce((m, r) => (r.date > m ? r.date : m), '2026-12-01');
     const W = P.wk ? TK.WK[P.wk] : null;
-    const last = W ? (latest < W.end ? latest : W.end) : latest;
+    // week pages open on today (Bangkok) even before today's first bill, so today's target shows
+    const todayBkk = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    const reach = W && todayBkk > latest ? todayBkk : latest;
+    const last = W ? (reach < W.end ? reach : W.end) : latest;
     const day = W ? (P.day && P.day >= W.start && P.day <= last ? P.day : (last < W.start ? W.start : last)) : (P.day && P.day <= latest ? P.day : latest);
     const asof = String((meta && meta.asof) || '');
     const now = Number(asof.slice(11, 13)) + Number(asof.slice(14, 16)) / 60;
@@ -63,7 +66,7 @@ Object.assign(TK, {
         const o = per.get(k); o.target += t; if (r.date <= day) o.t_td += t; if (r.date === day) o.t_d += t;
         if (tDay[r.date] != null) tDay[r.date] += t;
       });
-      Object.assign(v, { W, days, tDay, T: [...per.values()], span: 7, elapsed: Math.max(0, idx) + frac,
+      Object.assign(v, { W, days, tDay, T: [...per.values()], span: 7, elapsed: Math.max(0, idx) + (day > latest ? 0 : frac),
         S: sales.filter((r) => r.cat === 'IPHONE' && okShop(r.shop_code) && r.date >= W.start && r.date <= day),
         unmapped: d3.sum(sales.filter((r) => r.cat === 'IPHONE' && !shopMap.has(String(r.shop_code)) && r.date >= W.start && r.date <= day), (r) => +r.qty) });
     }
