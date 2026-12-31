@@ -7,12 +7,12 @@ DATA = P.DATA
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp); P.DATA = tmp
     P.build_sales(sys.argv[1])
-    new = list(csv.DictReader(open(tmp / 'dec_sales.csv')))
-    meta = json.load(open(tmp / 'dec_meta.json'))
+    new = list(csv.DictReader(open(tmp / (P.PFX() + '_sales.csv'))))
+    meta = json.load(open(tmp / (P.PFX() + '_meta.json')))
 day = sys.argv[2] if len(sys.argv) > 2 else meta['asof'][:10]
 new = [r for r in new if r['date'] == day]
-keep = [r for r in csv.DictReader(open(DATA / 'dec_sales.csv')) if r['date'] < day]
-with open(DATA / 'dec_sales.csv', 'w', newline='') as f:
+keep = [r for r in csv.DictReader(open(DATA / (P.PFX() + '_sales.csv'))) if r['date'] < day]
+with open(DATA / (P.PFX() + '_sales.csv'), 'w', newline='') as f:
     w = csv.DictWriter(f, fieldnames=['date', 'shop_code', 'cat', 'model', 'cap', 'hour', 'qty']); w.writeheader(); w.writerows(keep + new)
-json.dump(meta, open(DATA / 'dec_meta.json', 'w'))
+json.dump(meta, open(DATA / (P.PFX() + '_meta.json'), 'w'))
 print('kept', len(keep), '| today rows', len(new), '|', meta)

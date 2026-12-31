@@ -1,10 +1,12 @@
-"""Build the Daily iPhone & iPad Dec26 data from the Daily Sale export (company 1003, Date From 01/12/2026).
+"""Build the Daily iPhone & iPad data (Dec26 / Jan27) from the Daily Sale export (company 1003, Date From 01/12/2026).
 
 Usage:
   python3 tools/prep_dec26.py <daily_sales.csv> [--target <Target by Brand.xlsx>]
 
-Writes data/dec_sales.csv (date, shop_code, cat, model, qty) and data/dec_meta.json.
-With --target it also rebuilds data/dec_target.csv and data/dec_shops.csv (only needed when the target file changes).
+  python3 tools/prep_dec26.py --month 2027-01 <daily_sales.csv>   (Jan27 → data/jan_*)
+
+Writes data/<m>_sales.csv (date, shop_code, cat, model, cap, hour, qty) and data/<m>_meta.json (m = dec / jan).
+With --target it also rebuilds data/<m>_target.csv and data/<m>_shops.csv (only needed when the target file changes).
 """
 import csv
 import json
@@ -16,6 +18,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data'
+# Month being tracked: data files are <prefix>_sales.csv etc. (dec = Dec26, jan = Jan27).
+# Default follows today's Bangkok date; --month YYYY-MM overrides it.
+MONTHS = {'2026-12': 'dec', '2027-01': 'jan'}
+import time
+MONTH = '2027-01' if time.strftime('%Y-%m', time.gmtime(time.time() + 7 * 3600)) >= '2027-01' else '2026-12'
+def PFX(): return MONTHS[MONTH]
 
 
 def norm_iphone_target(s):           # 'IPHONE 18 PROMAX 256GB' -> ('IPHONE', 'IPHONE 18 PRO MAX', '256GB')
@@ -52,7 +60,10 @@ def ipad_family(line, size):
 def norm_ipad_target(s):             # 'IPAD AIR 11 M4 WI-FI+CELLULAR 256GB'
     s = s.upper().strip()
     cell = 'CELLULAR' in s
-    cap = re.search(r'(\d+(?:GB|TB))$', s).group(1)
+    m = re.search(r'(\d+(?:GB|TB))$', s)
+    if not m:
+        return None
+    cap = m.group(1)
     fam = re.sub(r'\s+', ' ', s.replace('WI-FI+CELLULAR', '').replace('WIFI+CELLULAR', '').replace('WI-FI', '').replace('WIFI', '').replace(cap, '')).strip()
     m = re.match(r'IPAD (AIR|PRO) (\d+) (M\d)$', fam)
     if m:
@@ -102,7 +113,11 @@ def build_target(xlsx):
     with open(DATA / 'shop_list.csv', encoding='utf-8') as f:
         for r in csv.DictReader(f):
             rg[r['shop_code']] = r['region_group']
-    with open(DATA / 'dec_shops.csv', 'w', newline='', encoding='utf-8') as f:
+    if PFX() != 'dec' and (DATA / 'dec_shops.csv').exists():
+        with open(DATA / 'dec_shops.csv', encoding='utf-8') as f:
+            for r in csv.DictReader(f):
+                rg[r['shop_code']] = r['region']
+    with open(DATA / (PFX() + '_shops.csv'), 'w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)
         w.writerow(['shop_code', 'shop', 'region', 'area', 'type_shop', 'size'])
         # a shop missing from the list takes the region group most shops of its Area have
@@ -112,7 +127,7 @@ def build_target(xlsx):
         for s in sorted(shops.values(), key=lambda s: s['shop_code']):
             reg = rg.get(s['shop_code']) or (by_area[s['area']].most_common(1)[0][0] if by_area[s['area']] else s['zone'])
             w.writerow([s['shop_code'], s['shop'], reg, s['area'], s['type_shop'], s['size']])
-    with open(DATA / 'dec_target.csv', 'w', newline='', encoding='utf-8') as f:
+    with open(DATA / (PFX() + '_target.csv'), 'w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)
         w.writerow(['shop_code', 'cat', 'model', 'cap', 'target'])
         for (code, cat, fam, cap), v in sorted(tgt.items()):
@@ -140,17 +155,17 @@ def build_sales(path):
             dt = datetime.strptime(r[ix['BILL_DATE']].strip(), '%m/%d/%Y %I:%M:%S %p')
         except ValueError:
             continue
-        if q <= 0 or dt.year != 2026 or dt.month != 12:
+        if q <= 0 or dt.strftime('%Y-%m') != MONTH:
             continue
         latest = dt if latest is None or dt > latest else latest
         agg[(dt.strftime('%Y-%m-%d'), r[ix['SHOP_CODE']].strip()) + k + (dt.hour,)] += q
-    with open(DATA / 'dec_sales.csv', 'w', newline='', encoding='utf-8') as f:
+    with open(DATA / (PFX() + '_sales.csv'), 'w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)
         w.writerow(['date', 'shop_code', 'cat', 'model', 'cap', 'hour', 'qty'])
         for k, v in sorted(agg.items()):
             w.writerow(list(k) + [v])
     json.dump({'asof': latest.strftime('%Y-%m-%dT%H:%M:00+07:00'), 'last_bill': latest.strftime('%Y-%m-%d %H:%M')},
-              open(DATA / 'dec_meta.json', 'w'))
+              open(DATA / (PFX() + '_meta.json'), 'w'))
     by = defaultdict(int)
     for (d, s, c, m, cap, h), v in agg.items():
         by[(d, c)] += v
@@ -159,6 +174,9 @@ def build_sales(path):
 
 if __name__ == '__main__':
     a = sys.argv[1:]
+    if '--month' in a:
+        i = a.index('--month'); MONTH = a[i + 1]; del a[i:i + 2]
+    print('month', MONTH, '->', PFX() + '_*')
     if '--target' in a:
         i = a.index('--target'); build_target(a[i + 1]); del a[i:i + 2]
     if a:

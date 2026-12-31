@@ -1,21 +1,28 @@
-// ===== Daily iPhone & iPad Dec26 (tab 📱) =====
-// Month target per shop × model comes from Target by Brand Dec'26; it is phased by week 8-7-7-9
-// (days 1–8, 9–15, 16–22, 23–31) with a different weekly share for iPhone and iPad, split evenly across the days of each week.
+// ===== Daily iPhone & iPad — Performance pages per month (Jan27 = default, Dec26 kept in the ⋯ menu) =====
+// Month target per shop × model comes from Target by Brand of that month.
+// Dec26: phased by week 8-7-7-9 (days 1–8, 9–15, 16–22, 23–31) with a weekly share per iPhone / iPad, split evenly over each week's days.
+// Jan27: the file gives no weekly phasing, so the month target is split evenly across the 31 days (same 8-7-7-9 week labels).
+const monDays = (y) => Array.from({ length: 31 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0'));
+TK.MON = {
+  dec: { key: 'dec', y: '2026-12', name: 'Dec', th: 'ธ.ค.', tag: 'Dec26', weeks: [[1, 8], [9, 15], [16, 22], [23, 31]],
+    share: { IPHONE: [0.2493, 0.2237, 0.2029, 0.3241], IPAD: [0.29, 0.24, 0.23, 0.24] }, days: monDays('2026-12'), CATS: ['IPHONE', 'IPAD'] },
+  jan: { key: 'jan', y: '2027-01', name: 'Jan', th: 'ม.ค.', tag: 'Jan27', weeks: [[1, 8], [9, 15], [16, 22], [23, 31]],
+    share: { IPHONE: [8 / 31, 7 / 31, 7 / 31, 9 / 31], IPAD: [8 / 31, 7 / 31, 7 / 31, 9 / 31] }, days: monDays('2027-01'), CATS: ['IPHONE', 'IPAD'] }
+};
+// the month shown follows the dmon parameter (week pages WK51 / WK52 are December's)
+Object.defineProperty(TK, 'DEC', { configurable: true, get() { return TK.MON[TK.decP().mon]; } });
 Object.assign(TK, {
-  DEC: {
-    weeks: [[1, 8], [9, 15], [16, 22], [23, 31]],
-    share: { IPHONE: [0.2493, 0.2237, 0.2029, 0.3241], IPAD: [0.29, 0.24, 0.23, 0.24] },
-    days: Array.from({ length: 31 }, (_, i) => '2026-12-' + String(i + 1).padStart(2, '0')),
-    CATS: ['IPHONE', 'IPAD']
-  },
   decWE(d) { const w = new Date(d + 'T00:00:00Z').getUTCDay(); return w === 0 || w === 6; },
-  decWeek(d) { const n = +d.slice(8, 10); return TK.DEC.weeks.findIndex(([a, b]) => n >= a && n <= b); },
-  decDayShare(cat, d) { const w = TK.decWeek(d), [a, b] = TK.DEC.weeks[w]; return TK.DEC.share[cat][w] / (b - a + 1); },
-  decCumShare(cat, d) { return d3.sum(TK.DEC.days.filter((x) => x <= d), (x) => TK.decDayShare(cat, x)); },
+  decWeek(d, M) { M = M || TK.DEC; const n = +d.slice(8, 10); return M.weeks.findIndex(([a, b]) => n >= a && n <= b); },
+  decDayShare(cat, d, M) { M = M || TK.DEC; const w = TK.decWeek(d, M), [a, b] = M.weeks[w]; return M.share[cat][w] / (b - a + 1); },
+  decCumShare(cat, d, M) { M = M || TK.DEC; return d3.sum(M.days.filter((x) => x <= d), (x) => TK.decDayShare(cat, x, M)); },
+  // inputs of every month page: Dec26 datasets, wk_target, then Jan27 datasets; returns [sales, target, shops, meta, wk] of the month shown
+  decPick(A) { return TK.decP().mon === 'jan' ? [A[5], A[6], A[7], A[8], A[4]] : A.slice(0, 5); },
   decP() {
     const p = dash.params() || {};
     const wk = ['WK51', 'WK52'].includes(p.dwk) ? p.dwk : '';
-    return { wk, cat: wk ? 'IPHONE' : ['IPHONE', 'IPAD', 'ALL'].includes(p.dcat) ? p.dcat : 'IPHONE', day: p.dday || '', region: p.dregion || '', area: p.darea || '', type: p.dtype || '', rank: p.drank === 'm' ? 'm' : 'day' };
+    const mon = wk || p.dmon === 'dec' ? 'dec' : 'jan';
+    return { wk, mon, cat: wk ? 'IPHONE' : ['IPHONE', 'IPAD', 'ALL'].includes(p.dcat) ? p.dcat : 'IPHONE', day: p.dday || '', region: p.dregion || '', area: p.darea || '', type: p.dtype || '', rank: p.drank === 'm' ? 'm' : 'day' };
   },
   // Filters the rows once per parameter set; every Dec26 calc uses the same result
   // Tactical weekly target (WK51 = Mon 14 – Sun 20 Dec): area × day from the Tactical Target file, split to shops by %Portion
@@ -33,13 +40,13 @@ Object.assign(TK, {
       return !!s && (!P.region || s.region === P.region) && (!P.area || s.area === P.area) && (!P.type || s.type_shop === P.type);
     };
     const okCat = (c) => P.cat === 'ALL' || c === P.cat;
-    const latest = sales.reduce((m, r) => (r.date > m ? r.date : m), '2026-12-01');
+    const latest = sales.reduce((m, r) => (r.date > m ? r.date : m), TK.DEC.days[0]);
     const W = P.wk ? TK.WK[P.wk] : null;
     // week pages open on today (Bangkok) even before today's first bill, so today's target shows
     const todayBkk = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     const reach = W && todayBkk > latest ? todayBkk : latest;
     const last = W ? (reach < W.end ? reach : W.end) : latest;
-    const day = W ? (P.day && P.day >= W.start && P.day <= last ? P.day : (last < W.start ? W.start : last)) : (P.day && P.day <= latest ? P.day : latest);
+    const day = W ? (P.day && P.day >= W.start && P.day <= last ? P.day : (last < W.start ? W.start : last)) : (P.day && P.day.startsWith(TK.DEC.y) && P.day <= latest ? P.day : latest);
     const asof = String((meta && meta.asof) || '');
     const now = Number(asof.slice(11, 13)) + Number(asof.slice(14, 16)) / 60;
     const partial = day === latest && asof.slice(0, 10) === latest;
@@ -103,23 +110,25 @@ Object.assign(TK, {
   }
 });
 
-const DEC_IN = ['dec_sales', 'dec_target', 'dec_shops', 'dec_meta', 'wk_target'];
+const DEC_IN = ['dec_sales', 'dec_target', 'dec_shops', 'dec_meta', 'wk_target', 'jan_sales', 'jan_target', 'jan_shops', 'jan_meta'];
 
 dash.calc('dec_kpi', {
   inputs: DEC_IN,
   title: 'iPhone & iPad Dec26 — ตัวเลขสรุป',
   description: 'เดือน: Target เดือน, Actual MTD (ถึงวันที่เลือก), %Ach, Target ถึงวันที่เลือกตามสัดส่วน 8-7-7-9, Runrate (ยอดเฉลี่ยต่อวันที่ผ่านไป × 31) และ %Runrate · วัน: Target วัน, Actual, %Ach, Runrate (ยอดวันนี้ ÷ สัดส่วนเวลาร้านที่ผ่านไป 10:00–20:00) และ %Runrate',
-  fn: (sales, target, shops, meta, wk) => {
+  fn: (...A) => {
+    const [sales, target, shops, meta, wk] = TK.decPick(A);
     const X = TK.decPrep(sales, target, shops, meta, wk);
     const { tot } = TK.decGroup(X, () => 'all');
     const d = new Date(X.day + 'T00:00:00Z');
     return [Object.assign(tot, {
       day: X.day, latest: X.latest, partial: X.partial, frac_pct: Math.round(X.frac * 100),
       mode: X.W ? 'wk' : 'm', wk_label: X.W ? X.W.label : '', wk_range: X.W ? X.W.range : '',
-      day_label: TK.DOW[d.getUTCDay()] + ' ' + d.getUTCDate() + ' Dec', week: X.W ? X.W.label : 'W' + (TK.decWeek(X.day) + 1),
-      asof_label: X.asof.slice(8, 10) + '/' + X.asof.slice(5, 7) + ' ' + X.asof.slice(11, 16),
+      day_label: TK.DOW[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + TK.DEC.name, week: X.W ? X.W.label : 'W' + (TK.decWeek(X.day) + 1),
+      asof_label: X.asof ? X.asof.slice(8, 10) + '/' + X.asof.slice(5, 7) + ' ' + X.asof.slice(11, 16) : '— (ยังไม่มียอด)',
       cat_label: X.P.cat === 'ALL' ? 'iPhone + iPad' : X.P.cat === 'IPAD' ? 'iPad' : 'iPhone',
-      page_title: X.W ? 'iPhone ' + X.W.label + ' (' + X.W.range + ')' : 'Performance ' + (X.P.cat === 'ALL' ? 'iPhone + iPad' : X.P.cat === 'IPAD' ? 'iPad' : 'iPhone') + ' Dec26',
+      page_title: X.W ? 'iPhone ' + X.W.label + ' (' + X.W.range + ')' : 'Performance ' + (X.P.cat === 'ALL' ? 'iPhone + iPad' : X.P.cat === 'IPAD' ? 'iPad' : 'iPhone') + ' ' + TK.DEC.tag,
+      mon: TK.DEC.key, mon_name: TK.DEC.name, mon_tag: TK.DEC.tag,
       rank: X.P.rank, rank_label: X.P.rank === 'm' ? (X.W ? '%Ach Week' : '%Ach Month') : '%Ach Day',
       scope: [X.P.region, X.P.area, X.P.type].filter(Boolean).join(' · ') || 'ทั้งหมด (Retail WW)',
       need_per_day: Math.max(0, Math.ceil((tot.t_m - tot.a_m) / Math.max(1, (X.W ? (X.latest < X.W.start ? 7 : 7 - (X.days.indexOf(X.day) + 1)) : 31 - +X.day.slice(8, 10)) + (X.partial ? 1 - X.frac : 0)))),
@@ -133,7 +142,8 @@ dash.calc('dec_daily', {
   inputs: DEC_IN,
   title: 'iPhone & iPad Dec26 — รายวัน',
   description: 'ทุกวันของเดือน: Target วันตาม 8-7-7-9, Actual, %Ach และยอดสะสม',
-  fn: (sales, target, shops, meta, wk) => {
+  fn: (...A) => {
+    const [sales, target, shops, meta, wk] = TK.decPick(A);
     const X = TK.decPrep(sales, target, shops, meta, wk);
     const tCat = {}; X.cats.forEach((c) => { tCat[c] = d3.sum(X.T.filter((r) => r.cat === c), (r) => +r.target); });
     const all = sales.filter((r) => (X.P.cat === 'ALL' || r.cat === X.P.cat));
@@ -159,17 +169,18 @@ dash.calc('dec_week', {
   inputs: DEC_IN,
   title: 'iPhone & iPad Dec26 — รายสัปดาห์ (8-7-7-9)',
   description: 'แต่ละสัปดาห์: % share, Target, Actual และ %Ach',
-  fn: (sales, target, shops, meta, wk) => {
+  fn: (...A) => {
+    const [sales, target, shops, meta, wk] = TK.decPick(A);
     const X = TK.decPrep(sales, target, shops, meta, wk);
     if (X.W) return [];
     const all = sales.filter((r) => (X.P.cat === 'ALL' || r.cat === X.P.cat) && (() => { const s = X.shopMap.get(String(r.shop_code)); return s && (!X.P.region || s.region === X.P.region) && (!X.P.area || s.area === X.P.area) && (!X.P.type || s.type_shop === X.P.type); })());
     return TK.DEC.weeks.map(([a, b], w) => {
-      const from = '2026-12-' + String(a).padStart(2, '0'), to = '2026-12-' + String(b).padStart(2, '0');
+      const from = TK.DEC.y + '-' + String(a).padStart(2, '0'), to = TK.DEC.y + '-' + String(b).padStart(2, '0');
       const t = d3.sum(X.T, (r) => +r.target * TK.DEC.share[r.cat][w]);
       const act = d3.sum(all.filter((r) => r.date >= from && r.date <= to), (r) => +r.qty);
       const started = from <= X.latest, done = to < X.latest || (to === X.latest && !X.partial);
       return {
-        week: 'W' + (w + 1), range: a + '–' + b + ' Dec', days: b - a + 1,
+        week: 'W' + (w + 1), range: a + '–' + b + ' ' + TK.DEC.name, days: b - a + 1,
         share: X.P.cat === 'ALL' ? null : Math.round(TK.DEC.share[X.P.cat][w] * 100),
         target: Math.round(t), actual: started ? act : null, ach: started && t ? Math.round(act / t * 1000) / 10 : null,
         status: done ? 'จบสัปดาห์' : started ? 'กำลังขาย' : 'ยังไม่เริ่ม'
@@ -182,7 +193,8 @@ const decDim = (id, title, keyOf, extra, sortBy) => dash.calc(id, {
   inputs: DEC_IN,
   title,
   description: 'Target เดือน / Target ถึงวันที่เลือก (8-7-7-9) / Actual MTD / %Ach / Runrate / %Runrate และ Target วัน / Actual / %Ach / Runrate / %Runrate ของวันที่เลือก',
-  fn: (sales, target, shops, meta, wk) => {
+  fn: (...A) => {
+    const [sales, target, shops, meta, wk] = TK.decPick(A);
     const X = TK.decPrep(sales, target, shops, meta, wk);
     const { rows, tot } = TK.decGroup(X, (r) => keyOf(r, X), extra ? (r) => extra(r, X) : null);
     // Rank toggle: %Ach Day (actual of the selected day vs its target) or %Ach Month (Actual MTD vs target to date)
@@ -203,11 +215,12 @@ decDim('dec_model', 'iPhone & iPad Dec26 — By Model', (r) => r.wk ? null : r.c
   (a, b) => (a.cat === b.cat ? 0 : a.cat === 'IPHONE' ? -1 : 1) || b.t_m - a.t_m || b.a_m - a.a_m);
 
 dash.calc('dec_opts', {
-  inputs: ['dec_shops', 'dec_sales'],
-  title: 'iPhone & iPad Dec26 — ตัวเลือกตัวกรอง',
-  description: 'รายการ Region, Area, Type Shop และวันที่มียอดขาย สำหรับตัวเลือกด้านบน',
-  fn: (shops, sales) => {
+  inputs: ['dec_shops', 'dec_sales', 'jan_shops', 'jan_sales'],
+  title: 'iPhone & iPad — ตัวเลือกตัวกรอง',
+  description: 'รายการ Region, Area, Type Shop และวันที่มียอดขาย (ของเดือนที่แสดง) สำหรับตัวเลือกด้านบน',
+  fn: (decShops, decSales, janShops, janSales) => {
     const P = TK.decP();
+    const [shops, sales] = P.mon === 'jan' ? [janShops, janSales] : [decShops, decSales];
     const uniq = (a) => [...new Set(a.filter(Boolean))].sort();
     const out = [];
     uniq(shops.map((s) => s.region)).forEach((v) => out.push({ kind: 'region', value: v }));
@@ -237,7 +250,8 @@ dash.calc('dec_trend', {
   inputs: DEC_IN,
   title: 'iPhone & iPad Dec26 — Trends Daily Sale',
   description: 'ยอดขายรายวันทั้งเดือน แยกกลุ่มรุ่น (iPhone 18 = 18 Pro / 18 Pro Max / Duo, iPhone N- = รุ่นอื่น · iPad แยก iPad / Air / mini / Pro) เทียบ Target วันตาม 8-7-7-9',
-  fn: (sales, target, shops, meta, wk) => {
+  fn: (...A) => {
+    const [sales, target, shops, meta, wk] = TK.decPick(A);
     const X = TK.decPrep(sales, target, shops, meta, wk);
     const ok = TK.decOkRow(X), ser = TK.decSeries(X.P.cat);
     const tCat = {}; X.cats.forEach((c) => { tCat[c] = d3.sum(X.T.filter((r) => r.cat === c), (r) => +r.target); });
@@ -245,7 +259,7 @@ dash.calc('dec_trend', {
     sales.forEach((r) => { if (!ok(r)) return; const k = r.date + '|' + TK.decSeriesOf(X.P.cat, r); by.set(k, (by.get(k) || 0) + +r.qty); });
     return (X.W ? X.days : TK.DEC.days).map((d) => {
       const dd = new Date(d + 'T00:00:00Z'), has = d <= X.latest;
-      const row = { date: d, label: dd.getUTCDate() + ' Dec', dow: TK.DOW[dd.getUTCDay()], we: TK.decWE(d), has, selected: d === X.day, partial: d === X.latest && X.partial,
+      const row = { date: d, label: dd.getUTCDate() + ' ' + TK.DEC.name, dow: TK.DOW[dd.getUTCDay()], we: TK.decWE(d), has, selected: d === X.day, partial: d === X.latest && X.partial,
         target: Math.round(X.W ? X.tDay[d] : d3.sum(X.cats, (c) => tCat[c] * TK.decDayShare(c, d))), series: ser.join('|') };
       ser.forEach((_, i) => { row['s' + i] = has ? (by.get(d + '|' + i) || 0) : null; });
       row.total = has ? d3.sum(ser, (_, i) => row['s' + i]) : null;
@@ -257,7 +271,8 @@ dash.calc('dec_hourly', {
   inputs: DEC_IN,
   title: 'iPhone & iPad Dec26 — Hourly Sales by Area',
   description: 'ยอดขายรายชั่วโมงของวันที่เลือก แยกตาม Area (ตามเวลาออกบิล) ≤10 = ก่อน 11 โมง, 20+ = ตั้งแต่ 2 ทุ่ม',
-  fn: (sales, target, shops, meta, wk) => {
+  fn: (...A) => {
+    const [sales, target, shops, meta, wk] = TK.decPick(A);
     const X = TK.decPrep(sales, target, shops, meta, wk);
     const ok = TK.decOkRow(X);
     const H = ['h10', 'h11', 'h12', 'h13', 'h14', 'h15', 'h16', 'h17', 'h18', 'h19', 'h20'];
@@ -304,10 +319,11 @@ dash.calc('model_summary_dec', {
     const ach = (a, t) => (a == null || !t ? null : Math.round(a / t * 1000) / 10);
     const wow = (a, l) => (a == null || !l ? null : Math.round((a / l - 1) * 100));
     const next = TK.addDays(latest, 1);
-    return TK.DEC.days.map((d) => {
+    const M = TK.MON.dec;
+    return M.days.map((d) => {
       const dd = new Date(d + 'T00:00:00Z'), lw = TK.addDays(d, -7), has = d <= latest;
-      const T = split(TK.decDayShare('IPHONE', d));
-      const row = { date: d, label: TK.DOW[dd.getUTCDay()] + ' ' + dd.getUTCDate() + '/12', period: TK.decWE(d) ? 'Weekend' : 'Weekday', week: 'W' + (TK.decWeek(d) + 1),
+      const T = split(TK.decDayShare('IPHONE', d, M));
+      const row = { date: d, label: TK.DOW[dd.getUTCDay()] + ' ' + dd.getUTCDate() + '/12', period: TK.decWE(d) ? 'Weekend' : 'Weekday', week: 'W' + (TK.decWeek(d, M) + 1),
         has_data: has, partial: d === latest && asof.slice(0, 10) === latest && asof.slice(11, 13) < '21', show: d <= next };
       const noLW = lw < '2026-12-01';   // last week falls in November, which this file does not hold
       const put = (k, t, a, l) => { if (noLW) l = null; row['t_' + k] = t; row['a_' + k] = has ? a : null; row['l_' + k] = l; row['p_' + k] = has ? ach(a, t) : null; row['w_' + k] = has ? wow(a, l) : null; };

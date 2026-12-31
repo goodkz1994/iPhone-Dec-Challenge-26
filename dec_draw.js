@@ -23,7 +23,7 @@ dash.draw('dec-sel', (sel) => {
   const param = { region: 'dregion', area: 'darea', type: 'dtype', day: 'dday' }[kind];
   const vals = d.status === 'ok' ? d.data.filter((r) => r.kind === kind).map((r) => r.value) : [];
   const first = kind === 'day' ? 'วันล่าสุด' : { region: 'ทุก Region', area: 'ทุก Area', type: 'ทุก Type Shop' }[kind];
-  const lab = (v) => (kind === 'day' ? (() => { const x = new Date(v + 'T00:00:00Z'); return TK.DOW[x.getUTCDay()] + ' ' + x.getUTCDate() + ' Dec'; })() : v);
+  const lab = (v) => (kind === 'day' ? (() => { const x = new Date(v + 'T00:00:00Z'); return TK.DOW[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + TK.DEC.name; })() : v);
   sel.replaceChildren(new Option(first, ''), ...(kind === 'day' ? vals.slice().reverse() : vals).map((v) => new Option(lab(v), v)));
   sel.value = p[param] || '';
   sel.onchange = () => { const o = {}; o[param] = sel.value; if (kind === 'region') o.darea = ''; dash.setParams(o); };
@@ -163,7 +163,7 @@ dash.draw('dec-chart', (el) => {
     svg.append('rect').attr('x', x(r.date) - x.step() * x.paddingInner() / 2).attr('y', m.t).attr('width', x.step()).attr('height', H - m.b - m.t).attr('fill', 'transparent')
       .on('mousemove', (ev) => {
         tip.replaceChildren();
-        const s = document.createElement('strong'); s.textContent = r.dow + ' ' + r.label + ' Dec · ' + r.week; tip.append(s);
+        const s = document.createElement('strong'); s.textContent = r.dow + ' ' + r.label + ' ' + TK.DEC.name + ' · ' + r.week; tip.append(s);
         const ln = (t) => { const z = document.createElement('div'); z.textContent = t; tip.append(z); };
         ln('Target ' + decN(r.target) + (r.actual != null ? ' · Actual ' + decN(r.actual) + ' · ' + decPct(r.ach) : ''));
         ln('สะสม: Target ' + decN(r.cum_target) + (r.cum_actual != null ? ' · Actual ' + decN(r.cum_actual) + ' · ' + decPct(r.cum_ach) : ''));
@@ -185,7 +185,7 @@ dash.draw('dec-daily-rows', (tb) => {
     const tr = document.createElement('tr'); tr.dataset.key = r.date;
     tr.className = (r.we ? 'we' : '') + (r.selected ? ' is-top' : '') + (r.actual == null ? ' future' : '');
     const c = (t, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = t; tr.append(td); return td; };
-    c(r.label + ' ธ.ค.', 'l'); c(r.dow + (r.we ? ' · WE' : ' · WD'), 'l dim'); c(r.week, 'dim');
+    c(r.label + ' ' + TK.DEC.th, 'l'); c(r.dow + (r.we ? ' · WE' : ' · WD'), 'l dim'); c(r.week, 'dim');
     c(decN(r.target)); c(r.actual == null ? '—' : decN(r.actual));
     const gd = c(r.gap == null ? '—' : (r.gap > 0 ? '+' : '') + decN(r.gap)); if (r.gap != null) gd.className = TK.gapCls(r.gap);
     const p = c(''); if (r.ach != null) { const s = document.createElement('span'); s.className = 'tk-pill'; TK.achPaint(s, r.ach); s.textContent = decPct(r.ach); p.append(s); } else p.textContent = '—';
@@ -203,7 +203,7 @@ document.querySelectorAll('#dec-shop-export').forEach((btn) => btn.addEventListe
   const cols = [['shop_code', 'Shop Code'], ['label', 'Shop'], ['region', 'Region'], ['area', 'Area'], ['type_shop', 'Type']].concat(DEC_COLS.map(([f, t]) => [f, decL(t)]));
   const esc = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = [cols.map((c) => esc(c[1])).join(',')].concat(decRowsOf('dec_shop', d).map((r) => cols.map(([f]) => esc(r[f])).join(',')));
-  try { const dl = await claude.use('downloads'); if (dl) await dl.save({ filename: 'Dec26_' + (kk.cat_label || 'iPhone').replace(/\W+/g, '') + '_By_Shop_' + (kk.day || '') + '.csv', data: '﻿' + lines.join('\n') }); } catch (e) { /* declined or unavailable */ }
+  try { const dl = await claude.use('downloads'); if (dl) await dl.save({ filename: TK.DEC.tag + '_' + (kk.cat_label || 'iPhone').replace(/\W+/g, '') + '_By_Shop_' + (kk.day || '') + '.csv', data: '﻿' + lines.join('\n') }); } catch (e) { /* declined or unavailable */ }
 }));
 
 // ===== Rank toggle (%Ach Day / %Ach Month), shared by the tables, captures and Text for LINE =====
@@ -249,7 +249,7 @@ const decCapture = async (src, name) => {
   const grad = g.createLinearGradient(0, 0, width, 0); grad.addColorStop(0, '#000000'); grad.addColorStop(.5, '#1d1d1f'); grad.addColorStop(1, '#48484a');
   g.fillStyle = grad; g.fillRect(0, 0, width, 70);
   const ranked = first.some(([f]) => f === 'rank');
-  g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 24px Sarabun, sans-serif'; g.fillText((kk.page_title || 'Performance Dec26') + ' — ' + name, PAD, 34);
+  g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 24px Sarabun, sans-serif'; g.fillText((kk.page_title || 'Performance ' + TK.DEC.tag) + ' — ' + name, PAD, 34);
   g.font = '400 15px Sarabun, sans-serif';
   g.fillText('วันที่ ' + (kk.day_label || '') + ' (' + (kk.week || '') + ') · ข้อมูล ณ ' + (kk.asof_label || '') + ' น. · ' + (kk.scope || '') + (ranked ? ' · Rank ตาม ' + (kk.rank_label || '%Ach Day') : '') + ' · ' + (rows.length - 1) + ' แถว', PAD, 58);
   let y = HEAD + PAD - 10;
@@ -293,7 +293,7 @@ const decCapture = async (src, name) => {
     });
     drawRow(cells, r.total ? '#f5f5f7' : i % 2 ? '#fafafa' : null, !!r.total);
   });
-  cv.toBlob((blob) => TK.showShot(blob, 'Dec26_' + (kk.cat_label || 'iPhone').replace(/\W+/g, '') + '_' + name.replace(' × ความจุ', ' x Capacity').replace(/\W+/g, '_') + '_' + (kk.day || '') + '.png'), 'image/png');
+  cv.toBlob((blob) => TK.showShot(blob, TK.DEC.tag + '_' + (kk.cat_label || 'iPhone').replace(/\W+/g, '') + '_' + name.replace(' × ความจุ', ' x Capacity').replace(/\W+/g, '_') + '_' + (kk.day || '') + '.png'), 'image/png');
 };
 [['#dec-cap-region', 'dec_region', 'By Region'], ['#dec-cap-type', 'dec_type', 'By Type Shop'], ['#dec-cap-area', 'dec_area', 'By Area'],
   ['#dec-cap-family', 'dec_family', 'By Model'], ['#dec-cap-model', 'dec_model', 'By Model × ความจุ'], ['#dec-cap-shop', 'dec_shop', 'By Shop']]
@@ -318,7 +318,7 @@ const decLineText = () => {
   if (!byDay) {   // the month block is only in the %Ach Month text
     L.push('');
     const wkm = k.mode === 'wk';
-    L.push(wkm ? '🗓 ' + k.wk_label + ' (' + k.wk_range + '): Target ' + n(k.t_m) + ' · Actual WTD ' + n(k.a_m) : '🗓 เดือน Dec: Target ' + n(k.t_m) + ' · Actual MTD ' + n(k.a_m));
+    L.push(wkm ? '🗓 ' + k.wk_label + ' (' + k.wk_range + '): Target ' + n(k.t_m) + ' · Actual WTD ' + n(k.a_m) : '🗓 เดือน ' + TK.DEC.name + ': Target ' + n(k.t_m) + ' · Actual MTD ' + n(k.a_m));
     L.push('Target ถึงวันที่ ' + n(k.t_td) + ' · ' + (wkm ? '%Ach Week ' : '%Ach Month ') + decPct(k.ach_td) + ' · Gap ' + sg(k.gap_td));
     L.push('Runrate ' + n(k.rr_m) + ' (' + decPct(k.rr_m_pct) + ') · ต้องขาย/วัน ' + n(k.need_per_day));
   }
