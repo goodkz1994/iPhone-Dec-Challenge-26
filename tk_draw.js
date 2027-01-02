@@ -24,7 +24,7 @@ const setTabs = () => {
   const day = !p || (latest && p > latest && !TK.CH_DAYS.includes(p)) ? latest : p;
   const P = TK.P(), page = ['ms', 'msd', 'dec'].includes((dash.params() || {}).period) ? dash.params().period : P.key;
   const dcat = (dash.params() || {}).dcat === 'IPAD' ? 'IPAD' : 'IPHONE', dwk = ['WK51', 'WK52'].includes((dash.params() || {}).dwk) ? dash.params().dwk : '';
-  const mon = page === 'msd' ? 'dec' : TK.decP().mon;
+  const mon = page === 'msd' ? 'dec' : TK.decP ? TK.decP().mon : ((dash.params() || {}).dmon === 'dec' || (dash.params() || {}).dwk ? 'dec' : 'jan');   // dec_calc.js loads after this file
   document.querySelectorAll('.tk-page').forEach((b) => {
     const on = b.dataset.period === page && (!b.dataset.dcat || b.dataset.dcat === dcat) && (b.dataset.dwk || '') === (page === 'dec' ? dwk : '') && (!b.dataset.dmon || b.dataset.dmon === mon);
     b.className = 'tk-page' + (on ? ' is-on' : '');

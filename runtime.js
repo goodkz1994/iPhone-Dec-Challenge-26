@@ -13,10 +13,14 @@
     dec_target: 'data/dec_target.csv',
     dec_shops: 'data/dec_shops.csv',
     dec_meta: 'data/dec_meta.json',
-    wk_target: 'data/wk_target.csv'
+    wk_target: 'data/wk_target.csv',
+    jan_sales: 'data/jan_sales.csv',
+    jan_target: 'data/jan_target.csv',
+    jan_shops: 'data/jan_shops.csv',
+    jan_meta: 'data/jan_meta.json'
   };
   const raw = {}, status = {}, calcs = {}, order = [], draws = {}, onDataFns = [], cache = {};
-  const DEFAULT_PARAMS = { period: 'dec', dcat: 'IPHONE' };   // the page opens on Performance iPhone Dec26
+  const DEFAULT_PARAMS = { period: 'dec', dcat: 'IPHONE' };   // the page opens on Performance iPhone Jan27 (Dec26 pages sit in the ⋯ menu)
   let params = Object.assign({}, DEFAULT_PARAMS), loaded = false;
 
   const computeCalc = (id) => {
