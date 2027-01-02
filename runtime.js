@@ -22,6 +22,7 @@
   const raw = {}, status = {}, calcs = {}, order = [], draws = {}, onDataFns = [], cache = {};
   const DEFAULT_PARAMS = { period: 'dec', dcat: 'IPHONE' };   // the page opens on Performance iPhone Jan27 (Dec26 pages sit in the ⋯ menu)
   let params = Object.assign({}, DEFAULT_PARAMS), loaded = false;
+  document.title = 'iPhone Jan 27';
 
   const computeCalc = (id) => {
     if (cache[id] !== undefined) return cache[id];

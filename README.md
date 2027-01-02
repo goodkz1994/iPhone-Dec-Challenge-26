@@ -1,4 +1,10 @@
-# iPhone Dec Challenge — Daily Tracker (WW · 5–11 Dec 2026)
+# iPhone Jan 27 — Performance iPhone & iPad (Retail WW)
+
+Dashboard ติดตามยอดขาย iPhone / iPad เทียบ Target by Brand Jan'27 (หน้า Dec26 และ Challenge 5–11 Dec ซ่อนไว้ในเมนู ⋯)
+
+---
+
+## (เดิม) iPhone Dec Challenge — Daily Tracker (WW · 5–11 Dec 2026)
 
 Dashboard ติดตามยอดขาย iPhone ช่วง Game Plan 5–11 Dec 2026
 
